@@ -14,7 +14,7 @@ globalThis.fetch = async (url, init) => {
   calls.push(String(url));
   assert.equal(init.method, "POST");
   if (allFail) return { ok: false, status: 502, json: async () => ({}) };
-  if (String(url).includes("allorigins")) {
+  if (String(url).includes("workers.dev")) {
     return { ok: true, status: 200, json: async () => ({ error: "proxy fora do ar" }) };
   }
   return {
