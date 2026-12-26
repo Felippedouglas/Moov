@@ -101,7 +101,7 @@ test("activity: completa, com timestamps, capa e botão", () => {
     track, playing,
   );
   assert.deepEqual(activity, {
-    name: "Muux",
+    name: "Moov",
     type: 2,
     details: "Música de Exemplo",
     state: "Artista Exemplo, Convidado Exemplo",
@@ -285,7 +285,7 @@ test("essencial: payload mínimo provado, sem capa nem botão", () => {
   assert.equal(discordActivityTemExtras(completa), true);
   // Exatamente o formato que o diagnóstico exibiu no perfil real.
   assert.deepEqual(discordActivityEssencial(completa), {
-    name: "Muux",
+    name: "Moov",
     type: 2,
     details: "Música de Exemplo",
     state: "Artista Exemplo, Convidado Exemplo",
