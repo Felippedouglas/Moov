@@ -9,7 +9,7 @@ test("botão de download na barra superior, só na web", () => {
   // Nasce oculto e ao lado do ícone de usuário, nas duas barras.
   assert.match(html, /id="top-download"[^>]*hidden>[\s\S]*?id="top-user"/);
   assert.match(html, /id="mobile-download"[^>]*hidden>[\s\S]*?id="mobile-user"/);
-  assert.match(html, /href="https:\/\/github\.com\/Felippedouglas\/Muux\/releases"/);
+  assert.match(html, /href="https:\/\/github\.com\/Felippedouglas\/Moov\/releases"/);
   const app = read("app/app.js");
   assert.match(app, /if \(!window\.muuxDesktop && !window\.Capacitor\) \{[\s\S]*?top-download[\s\S]*?mobile-download/);
 });
@@ -61,7 +61,7 @@ test("instaladores com os nomes reais da release são reconhecidos", async () =>
   const asset = (name) => ({
     name,
     browser_download_url:
-      `https://github.com/Felippedouglas/Muux/releases/download/v1.0.1/${name}`,
+      `https://github.com/Felippedouglas/Moov/releases/download/v1.0.1/${name}`,
     size: 123,
   });
   const release = { tag_name: "v1.0.1", assets: [

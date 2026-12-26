@@ -7,3 +7,4 @@ na primeira abertura entra no TV, depois reabre no último usado.
 Endereços atualizados para o novo repositório.
 
 Moov Music e Moov TV: dois projetos, uma plataforma.
+Download do app direto pelo site.
