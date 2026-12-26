@@ -215,7 +215,7 @@ test("activity: payload exibível e válido nos cenários reais", () => {
   // campo fora da faixa faz ele recusar a activity inteira.
   const valida = (a) => {
     assert.ok(a && typeof a === "object", "activity existe");
-    assert.equal(a.name, "Muux"); // "Ouvindo agora"
+    assert.equal(a.name, "Moov"); // "Ouvindo agora"
     assert.equal(a.type, 2); // Ouvindo
     assert.ok(a.details?.length >= 2 && a.details.length <= 128,
       `details exibível: ${a.details}`);
