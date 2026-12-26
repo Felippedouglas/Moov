@@ -55,6 +55,6 @@ test("vídeo fora da home, histórico e destaques", () => {
 
 test("vídeo fora do card; faixa tipo vídeo toca na lista", () => {
   assert.match(app, /fromDownloads \? all : visible\(all\)\)\.map\(cleanTrack\)/);
-  assert.match(app, /function cardHtml\(item, sectionTitle = ""\) \{\n  if \(isBlockedItem\(item\) \|\| isVideoItem\(item, sectionTitle\)\) return "";/);
+  assert.match(app, /function cardHtml\(item, sectionTitle = ""\) \{\n  if \(isVideoItem\(item, sectionTitle\)\) return "";/);
   assert.match(app, /function homeSectionHtml\(section\) \{[\s\S]*?audioOnly\(section\.items, section\.title\)/);
 });

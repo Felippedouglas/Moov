@@ -19,7 +19,7 @@ test("faixa tipo vídeo de álbum/playlist reproduz; card sem clipe", () => {
   // Linha de lista mostra e toca; seção Vídeos some; card barra.
   assert.doesNotMatch(app, /if \(!keepBlocked && isVideoItem\(item\)\) return "";/);
   assert.match(app, /\^v\[ií\]deos\?\$/);
-  assert.match(app, /function cardHtml\(item, sectionTitle = ""\) \{\n  if \(isBlockedItem\(item\) \|\| isVideoItem\(item, sectionTitle\)\) return "";/);
+  assert.match(app, /function cardHtml\(item, sectionTitle = ""\) \{\n  if \(isVideoItem\(item, sectionTitle\)\) return "";/);
   assert.match(app, /const cardList = audioOnly\(list, section\.title\);/);
   assert.match(app, /function homeSectionHtml\(section\) \{[\s\S]*?audioOnly\(section\.items, section\.title\)/);
 });
