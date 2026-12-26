@@ -20,11 +20,11 @@ const DOWNLOAD_PREFIX =
 // Muux_1.0.1_amd64.deb, Muux-1.0.1-android.apk) e o esquema
 // Muux-<versão>-<plataforma>.<ext>.
 const ASSET_PATTERNS = {
-  windows: /^Muux[-_].+(?:-windows-x64|_x64-setup)\.exe$/i,
-  "linux-appimage": /^Muux[-_].+(?:-linux-x64|_amd64)\.AppImage$/i,
-  "linux-deb": /^Muux[-_].+(?:-linux-x64|_amd64)\.deb$/i,
-  android: /^Muux-.+-android\.apk$/i,
-  web: /^Muux-.+-web\.zip$/i,
+  windows: /^(?:Muux|Moov)[-_].+(?:-windows-x64|_x64-setup)\.exe$/i,
+  "linux-appimage": /^(?:Muux|Moov)[-_].+(?:-linux-x64|_amd64)\.AppImage$/i,
+  "linux-deb": /^(?:Muux|Moov)[-_].+(?:-linux-x64|_amd64)\.deb$/i,
+  android: /^(?:Muux|Moov)-.+-android\.apk$/i,
+  web: /^(?:Muux|Moov)-.+-web\.zip$/i,
 };
 
 export const UPDATE_PLATFORMS = Object.freeze(Object.keys(ASSET_PATTERNS));
@@ -153,7 +153,7 @@ export function parseSha256Sums(text) {
 // nunca é reconhecido: a limpeza só olha nomes dentro da pasta dela.
 export function isTempInstallerName(name) {
   if (!isSafeAssetName(name)) return false;
-  return /^Muux-.+\.(?:exe|apk|AppImage|deb)(?:\.part)?$/i.test(name);
+  return /^(?:Muux|Moov)-.+\.(?:exe|apk|AppImage|deb)(?:\.part)?$/i.test(name);
 }
 
 // SHA-256 em hexadecimal minúsculo via WebCrypto; null quando a

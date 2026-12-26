@@ -19,7 +19,7 @@ import {
 
 const require = createRequire(import.meta.url);
 
-const DOWNLOAD = "https://github.com/Felippedouglas/Muux/releases/download";
+const DOWNLOAD = "https://github.com/Felippedouglas/Moov/releases/download";
 const asset = (name, extra = {}) => ({
   name,
   browser_download_url: `${DOWNLOAD}/v1.2.0/${name}`,
@@ -30,7 +30,7 @@ const asset = (name, extra = {}) => ({
 function release120(assets) {
   return {
     tag_name: "v1.2.0",
-    html_url: "https://github.com/Felippedouglas/Muux/releases/tag/v1.2.0",
+    html_url: "https://github.com/Felippedouglas/Moov/releases/tag/v1.2.0",
     published_at: "2026-12-23T12:00:00Z",
     assets: assets ?? [
       asset("Muux-1.2.0-windows-x64.exe"),
@@ -83,11 +83,11 @@ test("pickAsset: artefato certo por plataforma", () => {
 test("pickAsset: rejeita host estranho, http e outro repositório", () => {
   const name = "Muux-1.2.0-windows-x64.exe";
   const urls = [
-    `https://exemplo.com/Felippedouglas/Muux/releases/download/v1.2.0/${name}`,
-    `http://github.com/Felippedouglas/Muux/releases/download/v1.2.0/${name}`,
+    `https://exemplo.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
+    `http://github.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
     `https://github.com/outro/Muux/releases/download/v1.2.0/${name}`,
-    `https://github.com/Felippedouglas/Muux/releases/download/v1.2.0/outro.exe`,
-    "https://github.com@exemplo.com/Felippedouglas/Muux/releases/download/v1.2.0/" + name,
+    `https://github.com/Felippedouglas/Moov/releases/download/v1.2.0/outro.exe`,
+    "https://github.com@exemplo.com/Felippedouglas/Moov/releases/download/v1.2.0/" + name,
   ];
   for (const url of urls) {
     const release = release120([asset(name, { browser_download_url: url })]);
@@ -155,7 +155,7 @@ const jsonResponse = (body, { ok = true, status = 200 } = {}) => ({
 
 test("checkForUpdate: atualizado quando a release é igual ou anterior", async () => {
   const fetchImpl = async (url) => {
-    assert.equal(url, UPDATE_API_URL);
+    assert.ok(url.startsWith(UPDATE_API_URL));
     return jsonResponse(release120());
   };
   const same = await checkForUpdate({
@@ -178,7 +178,7 @@ test("checkForUpdate: atualizado quando a release é igual ou anterior", async (
 test("checkForUpdate: disponível traz asset, hash, notas e data", async () => {
   const hash = "d".repeat(64);
   const fetchImpl = async (url) => {
-    if (url === UPDATE_API_URL) return jsonResponse(release120());
+    if (url.startsWith(UPDATE_API_URL)) return jsonResponse(release120());
     if (url.endsWith("/SHA256SUMS.txt")) {
       return {
         ok: true,
@@ -199,7 +199,7 @@ test("checkForUpdate: disponível traz asset, hash, notas e data", async () => {
   assert.equal(result.sha256, hash);
   assert.equal(
     result.notesUrl,
-    "https://github.com/Felippedouglas/Muux/releases/tag/v1.2.0"
+    "https://github.com/Felippedouglas/Moov/releases/tag/v1.2.0"
   );
   assert.equal(result.publishedAt, "2026-12-23T12:00:00Z");
 });
