@@ -246,7 +246,7 @@ export function buildDiscordActivity(settings, track, playback) {
   // name sobrescreve o nome exibido no topo do card: com type 2
   // (Listening), o Discord mostra "Ouvindo agora" em vez de
   // "Ouvindo Muux" (nome do aplicativo registrado).
-  const activity = { name: "Muux", type: 2 }; // 2 = Listening
+  const activity = { name: "Moov", type: 2 }; // 2 = Listening
   if (details) activity.details = details;
   if (state) activity.state = state;
 
@@ -284,7 +284,7 @@ export function buildDiscordActivity(settings, track, playback) {
   if (discord.showListenButton && listenCode.length === 4) {
     activity.buttons = [{
       label: "Ouvir junto",
-      url: `https://felippedouglas.github.io/Muux/?sala=${listenCode}`,
+      url: `https://felippedouglas.github.io/Moov/?sala=${listenCode}`,
     }];
   } else if (discord.buttonLabel && discord.buttonUrl) {
     activity.buttons = [{ label: discord.buttonLabel, url: discord.buttonUrl }];

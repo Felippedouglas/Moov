@@ -1,0 +1,17 @@
+/* Paleta única Moov — Music e TV usam este arquivo. */
+:root {
+  --red: #e60914;
+  --red-strong: #e60914;
+  --red-deep: #c20711;
+  --bg: #0a0a0a;
+  --bg-elevated: #141414;
+  --surface: #1a1a1a;
+  --surface-hover: #2b2b2b;
+  --surface-section: #242424;
+  --surface-section-inner: #2e2e2e;
+  --surface-section-hover: #383838;
+  --text: #f5f5f5;
+  --accent-text: #ff2a35;
+  --skeleton: #222222;
+  --skeleton-hi: #2e2e2e;
+}

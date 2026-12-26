@@ -578,7 +578,7 @@ const eqHtml = `<span class="eq" aria-hidden="true"><span></span><span></span><s
 
 // lista numerada mostra número + capa antes do nome
 // (Top músicas, álbum/playlist e Estatísticas, mesmo padrão).
-function trackRowHtml(item, { number = null, keepBlocked = false, meta = "", showCover = false } = {}) {
+function trackRowHtml(item, { number = null, keepBlocked = true, meta = "", showCover = false } = {}) {
   // Linha de lista (álbum, playlist, busca de músicas, fila):
   // faixa marcada como tipo vídeo aparece e toca normalmente,
   // com capa quadrada — o filtro de vídeo só tira o card de
@@ -658,7 +658,7 @@ function itemSubHtml(item, maxArtists = 2) {
 }
 
 function cardHtml(item, sectionTitle = "") {
-  if (isBlockedItem(item) || isVideoItem(item, sectionTitle)) return "";
+  if (isVideoItem(item, sectionTitle)) return "";
   const idx = reg(item);
   if (item.type === "category" || (item.type === "browse" && !item.thumbnail)) {
     return `<button type="button" class="category-card" data-action="open" data-idx="${idx}"${item.color ? ` style="--category-color:${esc(item.color)}"` : ""}>
@@ -673,7 +673,7 @@ function cardHtml(item, sectionTitle = "") {
   const isActive = isActivePlayKey(playKey);
   const playLabel = playBtnLabel(isActive, item.title);
   const dragKind = ["track", "album", "artist", "playlist"].includes(item.type) ? item.type : null;
-  return `<div class="card${item.type === "artist" ? " is-artist" : ""}"${dragKind ? ` draggable="true" data-drag-idx="${idx}"` : ""}>
+  return `<div class="card${item.type === "artist" ? " is-artist" : ""}${isBlockedItem(item) ? " is-blocked" : ""}"${dragKind ? ` draggable="true" data-drag-idx="${idx}"` : ""}>
     <div class="card-cover${item.type === "artist" && item.browseId ? " is-photo-loading" : ""}"${item.type === "artist" && item.browseId ? ` data-artist-photo="${esc(item.browseId)}" data-artist-name="${esc(item.title)}"` : ""}>
       <button type="button" data-action="open" data-idx="${idx}" data-drag-handle aria-label="${esc(item.title)}" style="display:block;width:100%;height:100%">
         ${item.type === "artist" && !item.thumbnail
@@ -692,7 +692,7 @@ function cardHtml(item, sectionTitle = "") {
 // vídeo — capa quadrada (circular no artista, 16:9 no vídeo),
 // título/subtítulo, abrir no clique e play à direita.
 function itemRowHtml(item, sectionTitle = "") {
-  if (isBlockedItem(item)) return "";
+
   if (item.type === "track" || item.type === "episode") {
     return trackRowHtml(item);
   }
@@ -959,7 +959,7 @@ function errorHtml(err) {
     <h2>Não foi possível carregar</h2>
     <p>Tente de novo em instantes.</p>
     <div class="actions" style="justify-content:center">
-      ${web ? `<a class="btn-primary" href="https://github.com/Felippedouglas/Muux/releases" rel="noopener">Baixar o aplicativo</a>` : ""}
+      ${web ? `<a class="btn-primary" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener">Baixar o aplicativo</a>` : ""}
       <button type="button" class="${web ? "btn-ghost" : "btn-primary"}" data-action="retry">${icon("history", 20)}Tentar de novo</button>
     </div>
   </div>`;
@@ -1160,6 +1160,7 @@ try {
   const cap = globalThis.Capacitor;
   const capApp = cap?.Plugins?.App || cap?.registerPlugin?.("App") || null;
   capApp?.addListener?.("backButton", () => handleNativeBack());
+  document.addEventListener("backbutton", () => handleNativeBack());
 } catch { /* fora do Android não há botão voltar do aparelho */ }
 
 // Redimensionar do mobile para o PC estando na página da biblioteca:
@@ -1394,7 +1395,7 @@ const homeSectionKind = (sec) => {
 // Grade de destaques do topo: tiles horizontais (capa + título),
 // misturando músicas, playlists, álbuns e artistas mais ouvidos.
 function highlightTileHtml(item) {
-  if (isBlockedItem(item) || isVideoItem(item)) return "";
+  if (isVideoItem(item)) return "";
   const idx = reg(item);
   const isArtistPhoto = item.type === "artist" && item.browseId;
   const cover = item.type === "artist"
@@ -3407,7 +3408,7 @@ function discordPreviewHtml() {
       <div class="discord-card-body">
         ${d.showCover
           ? (track.thumbnail
-            ? `<img class="discord-cover" src="${esc(bigThumb(track.thumbnail, 96))}" alt="" draggable="false"${imgFallbackAttrs([normalizeThumb(track.thumbnail), videoThumb(track.videoId)])}>`
+            ? `<img class="discord-cover" decoding="sync" src="${esc(bigThumb(track.thumbnail, 96))}" alt="" draggable="false"${imgFallbackAttrs([normalizeThumb(track.thumbnail), videoThumb(track.videoId)])}>`
             : `<span class="discord-cover cover-fallback">${icon("music-2", 28)}</span>`)
           : ""}
         <div class="discord-card-text">
@@ -10896,7 +10897,7 @@ if (!window.muuxDesktop && !window.Capacitor) {
       el = document.createElement("a");
       el.id = id;
       el.className = "nav-download";
-      el.href = "https://github.com/Felippedouglas/Muux/releases";
+      el.href = "https://github.com/Felippedouglas/Moov/releases";
       el.rel = "noopener";
       el.setAttribute("aria-label", "Baixar o aplicativo Muux");
       el.title = "Baixar o aplicativo";

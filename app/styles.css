@@ -689,7 +689,8 @@ body.is-dragging .track-row:not(.is-current):hover {
 }
 #drawer {
   position: fixed; z-index: 70; left: 0; right: 0; bottom: 0;
-  height: min(92dvh, 860px);
+  height: min(calc(100dvh - var(--safe-top) - 24px), 860px);
+  padding-top: var(--safe-top);
   background: var(--bg-elevated); border-top: 1px solid var(--border);
   border-radius: var(--radius-xl) var(--radius-xl) 0 0;
   box-shadow: var(--shadow); display: flex; flex-direction: column;
@@ -4933,3 +4934,40 @@ body.pref-no-anim #listen-sheet { animation: none; transition: none; }
   .listen-panel, .listen-room-card { padding: 20px; }
   .listen-setup-col { padding: 18px; }
 }
+
+/* Bloqueado: continua visível, só esmaecido */
+.is-blocked { opacity: 0.45; }
+
+/* Mobile: páginas de coleção e biblioteca mais limpas */
+@media (max-width: 1023px) {
+  .page-head { padding-top: calc(16px + var(--safe-top)); }
+  .page-head .head-cover, .page-head img { border-radius: 12px; }
+  .library-head { padding-top: calc(12px + var(--safe-top)); }
+}
+
+/* Home: seções fora da tela só renderizam ao chegar perto */
+.shelf-section { content-visibility: auto; contain-intrinsic-size: auto 320px; }
+
+/* Coleções e biblioteca: visual mais próximo das referências */
+@media (max-width: 1023px) {
+  .page-head { text-align: center; }
+  .page-head .head-cover { margin-inline: auto; box-shadow: var(--shadow); }
+  .track-row { min-height: 64px; }
+}
+.moov-switch { display: inline-flex; gap: 4px; background: var(--surface); border-radius: 999px; padding: 4px; }
+.moov-switch button { border-radius: 999px; padding: 6px 14px; font-weight: 600; color: var(--text-2); }
+.moov-switch button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+
+.moov-switch { position: relative; }
+.moov-switch::before { content:""; position:absolute; top:4px; bottom:4px; left:4px; width:calc(50% - 4px);
+  background: var(--text); border-radius:999px; transition: transform .35s cubic-bezier(.32,.72,.24,1); }
+.moov-switch[data-active="music"]::before { transform: translateX(100%); }
+.moov-switch button { position:relative; z-index:1; background:transparent !important; }
+.moov-switch button[aria-selected="true"] { color: var(--bg); }
+@keyframes moov-in { from { opacity:0; transform: translateY(14px);} to {opacity:1; transform:none;} }
+.moov-enter { animation: moov-in .4s ease both; }
+
+.moov-switch button { flex: 1; text-align: center; }
+
+.moov-switch { width: 132px; }
+.moov-switch button { padding: 6px 0; }

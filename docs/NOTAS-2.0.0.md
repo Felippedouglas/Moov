@@ -1,6 +1,6 @@
 # Muux 2.0.0
 
-O Muux chega à versão 2.0 com a pesquisa completamente refeita — os resultados agora seguem a ordem do catálogo, com o artista ou álbum principal em destaque no topo — e o Ouvir junto mais rápido e estável, agora com botão direto no Discord para quem quiser entrar na sua sala. O site também passa a funcionar por completo, com download do app para cada plataforma. Além disso, esta versão traz o ícone oficial no Android, capa na notificação, arrastar direto para a biblioteca no PC e uma longa lista de correções.
+Grande atualização com todas as melhorias e correções recentes.
 
 ## Pesquisa
 - Top resultados da API primeiro, para qualquer busca (artista,
@@ -49,4 +49,3 @@ O Muux chega à versão 2.0 com a pesquisa completamente refeita — os resultad
 - Relacionadas da home, estatísticas ao repetir, volume/posição
   guardados, módulo faltando no cache offline, seek negativo,
   aviso de compilação e testes atualizados.
-- Download do app direto pelo site.

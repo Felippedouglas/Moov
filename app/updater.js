@@ -1,18 +1,18 @@
 // Atualização do Muux a partir das releases públicas do GitHub
-// (Felippedouglas/Muux). Módulo puro e testável: sem DOM, fetch injetável.
+// (Felippedouglas/Moov). Módulo puro e testável: sem DOM, fetch injetável.
 // Aqui nada baixa nem instala sozinho — checkForUpdate só consulta a
 // release mais recente e devolve a informação; baixar/instalar é decisão
 // do usuário na UI (no desktop, quem baixa é desktop/updater.js).
 
 export const UPDATE_API_URL =
-  "https://api.github.com/repos/Felippedouglas/Muux/releases/latest";
+  "https://api.github.com/repos/Felippedouglas/Moov/releases/latest";
 export const RELEASES_PAGE_URL =
-  "https://github.com/Felippedouglas/Muux/releases/latest";
+  "https://github.com/Felippedouglas/Moov/releases/latest";
 
 // Prefixo único aceito para download de artefato: só o repositório
 // oficial, só via página de releases. Host estranho nunca passa.
 const DOWNLOAD_PREFIX =
-  "https://github.com/Felippedouglas/Muux/releases/download/";
+  "https://github.com/Felippedouglas/Moov/releases/download/";
 
 // Artefatos publicados em cada release, por plataforma.
 // Aceita os nomes que o workflow de release realmente publica
@@ -77,7 +77,7 @@ export function isAllowedDownloadUrl(url, expectedName) {
   if (parsed.username || parsed.password || parsed.port) return false;
   if (parsed.search || parsed.hash) return false;
   const rest = parsed.pathname.slice(
-    "/Felippedouglas/Muux/releases/download/".length
+    "/Felippedouglas/Moov/releases/download/".length
   );
   // <tag>/<arquivo>: exatamente dois segmentos, nenhum vazio.
   const segments = rest.split("/");
@@ -175,7 +175,7 @@ function notesUrlOf(release) {
   const url = release?.html_url;
   if (
     typeof url === "string" &&
-    url.startsWith("https://github.com/Felippedouglas/Muux/releases/")
+    url.startsWith("https://github.com/Felippedouglas/Moov/releases/")
   ) {
     return url;
   }
@@ -234,7 +234,7 @@ export async function checkForUpdate({ currentVersion, platform, fetchImpl } = {
 
   let response;
   try {
-    response = await doFetch(UPDATE_API_URL, {
+    response = await doFetch(`${UPDATE_API_URL}?t=${Date.now()}`, { cache: "no-store",
       headers: { Accept: "application/vnd.github+json" },
     });
   } catch {

@@ -3,18 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Muux — player de música para Windows, Linux, Android e web.">
+  <meta name="description" content="Moov — música, filme e série para Windows, Linux, Android e web.">
   <meta name="theme-color" content="#0a0a0a">
   <!-- O player incorporado exige Referer válido (sem ele, erro 153):
        mandar a origem, sem vazar caminho/consulta. -->
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <title>Muux</title>
+  <title>Moov</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.png" type="image/png">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="splash" role="status" aria-label="Muux">
+  <div id="splash" role="status" aria-label="Moov">
     <svg class="splash-inf" viewBox="40 130 432 252" aria-hidden="true"><path d="M176 176c-52 0-94 36-94 80s42 80 94 80c70 0 106-160 176-160 52 0 94 36 94 80s-42 80-94 80c-70 0-106-160-176-160Z" transform="translate(-12 0)" fill="none" stroke="#e60914" stroke-width="58" pathLength="100" stroke-dasharray="48.3 2.5 46.7 2.5" stroke-dashoffset="-2.05"/></svg>
   </div>
   <div id="net-banner" role="status" aria-live="polite" hidden></div>
@@ -22,7 +22,11 @@
        No mobile ela some; a logo fica no topo do conteúdo e a
        busca mora na pílula da home e na página Explorar. -->
   <header id="topnav">
-    <button type="button" class="logo" data-view="home" aria-label="Muux — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
+    <button type="button" class="logo" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
+    <div class="moov-switch" role="tablist" aria-label="Moov">
+      <button type="button" role="tab" data-moov="tv">TV</button>
+      <button type="button" role="tab" data-moov="music">Music</button>
+    </div>
     <div class="topbar-center">
       <button type="button" id="top-home" data-view="home" aria-label="Página inicial" title="Página inicial"><span data-icon="home"></span></button>
       <form id="top-search" role="search">
@@ -42,7 +46,7 @@
     </div>
     <!-- Só na web (app.js revela): baixar o aplicativo, ao lado do
          ícone de usuário. No app de PC/Android fica oculto. -->
-    <a id="top-download" class="nav-download" href="https://github.com/Felippedouglas/Muux/releases" rel="noopener" aria-label="Baixar o aplicativo Muux" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
+    <a id="top-download" class="nav-download" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener" aria-label="Baixar o aplicativo Moov" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
     <button type="button" id="top-user" class="icon-btn nav-settings" aria-label="Abrir menu" title="Menu" aria-haspopup="menu" aria-expanded="false"><span data-icon="user" aria-hidden="true"></span></button>
   </header>
 
@@ -58,7 +62,7 @@
         <div id="sidebar-library-list" class="library-list"></div>
       </section>
       <div class="sidebar-foot">
-        <p class="version" id="app-version">Muux</p>
+        <p class="version" id="app-version">Moov</p>
       </div>
     </nav>
 
@@ -66,8 +70,8 @@
       <!-- Topo mobile: só a logo (busca na pílula da home e no
            Explorar). No PC some: logo/home/busca na nav do topo. -->
       <header id="topbar">
-        <button type="button" class="logo logo-mobile" data-view="home" aria-label="Muux — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
-        <a id="mobile-download" class="nav-download" href="https://github.com/Felippedouglas/Muux/releases" rel="noopener" aria-label="Baixar o aplicativo Muux" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
+        <button type="button" class="logo logo-mobile" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
+        <a id="mobile-download" class="nav-download" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener" aria-label="Baixar o aplicativo Moov" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
         <button type="button" id="mobile-user" class="icon-btn nav-settings" aria-label="Abrir menu" title="Menu" aria-haspopup="menu" aria-expanded="false"><span data-icon="user" aria-hidden="true"></span></button>
       </header>
       <section id="view" aria-live="polite"></section>
@@ -318,5 +322,17 @@
     </section>
   </div>
   <div id="toast" role="status" aria-live="polite"></div>
+<div id="moov-tv-screen" hidden style="position:fixed;left:0;right:0;bottom:0;top:64px;background:#000;z-index:60;"></div>
+<script>
+(function(){var k="moov-last";var last=localStorage.getItem(k);
+function show(v){localStorage.setItem(k,v);var scr=document.getElementById("moov-tv-screen");scr.hidden=v!=="tv";
+scr.classList.remove("moov-enter");void scr.offsetWidth;if(v==="tv")scr.classList.add("moov-enter");
+document.querySelector(".moov-switch").dataset.active=v;
+var c=document.querySelector(".topbar-center"); if(c)c.style.visibility=v==="tv"?"hidden":"";
+var u=document.querySelector("#top-user"); if(u)u.style.visibility=v==="tv"?"hidden":"";
+document.querySelectorAll("[data-moov]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.moov===v)});}
+document.querySelectorAll("[data-moov]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.moov)})});
+show(last==="music"?"music":"tv");})();
+</script>
 </body>
 </html>
