@@ -26,7 +26,7 @@ test("TOTP: código de 6 dígitos determinístico", async () => {
 
 test("Spotify: token via sp_dc+TOTP e playlists paginadas (mock)", async () => {
   const calls = [];
-  const fetchJson = async ({ url, headers }) => {
+  const fetchJson = async ({ url, headers, body }) => {
     calls.push(url);
     if (url.includes("secretDict")) {
       return { status: 200, data: { 61: [12, 56, 76, 33, 88, 44, 88, 33, 78, 78] } };
@@ -38,6 +38,7 @@ test("Spotify: token via sp_dc+TOTP e playlists paginadas (mock)", async () => {
         accessToken: "tok", isAnonymous: false,
         accessTokenExpirationTimestampMs: Date.now() + 3600000 } };
     }
+    if (url.includes("api-partner") && body?.includes("fetchPlaylistContents")) { return {status:200,data:{data:{playlistV2:{content:{items:[{itemV2:{data:{name:"Song A",artists:{items:[{profile:{name:"Artist"}}]},albumOfTrack:{name:"Alb"},duration:{totalMilliseconds:200000}}}}]}}}}}; }
     if (url.includes("api-partner")) { return {status:200,data:{data:{me:{libraryV3:{items:[{item:{data:{__typename:"Playlist",uri:"spotify:playlist:p1",name:"Treino",images:{items:[{sources:[{url:"capa"}]}]},ownerV2:{data:{name:"Dono"}},attributes:[{key:"public",value:"true"}]}}}]}}}}}; }
     if (url.includes("/me/playlists")) {
       return { status: 200, data: { next: null, items: [
