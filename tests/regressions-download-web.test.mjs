@@ -22,7 +22,7 @@ test("versão atual em tudo, com notas da release", () => {
   assert.match(read("src-tauri/Cargo.toml"), new RegExp(`version = "${escaped}"`));
   assert.match(read("src-tauri/tauri.conf.json"), new RegExp(`"version":"${escaped}"`));
   assert.equal(JSON.parse(read("plugins/muux-login/package.json")).version, version);
-  assert.match(read(`docs/NOTAS-${version}.md`), /download/i);
+  assert.match(read(`docs/NOTAS-${version}.md`), /Moov/);
 });
 
 test("download web aparece mesmo com HTML antigo em cache", () => {
