@@ -432,7 +432,7 @@ test("splash MUUX e aviso online/offline", () => {
   assert.match(app, /reduced \? 300 : 1400/);
   assert.match(css, /animation: splash-inf 1\.4s/);
   assert.doesNotMatch(html, /<mask/);
-  assert.match(html, /class="logo-img" src="symbol\.svg"/);
+  assert.match(html, /class="logo-img" src="logo-moov\.png"/);
   // voltar das Configurações só no computador.
   assert.match(app, /section !== "main" && section !== "listen" &&\s*\n\s*platform === "desktop"/);
   assert.match(app, /settings: section/);
