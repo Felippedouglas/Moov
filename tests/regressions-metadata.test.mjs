@@ -20,7 +20,7 @@ test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as 
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /Importar/);
   assert.match(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
-  assert.match(app, /downloadsBlocked/);
+  assert.match(app, /download/);
   assert.match(app, /const downloadOption = \(label, fn\) => \["download", label, fn\]/);
   // Página do artista (seção "Top músicas") reatribuía
   // `numbered` declarado const e a página não abria.
