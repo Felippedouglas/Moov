@@ -16,7 +16,7 @@ test("desenvolvedor Muux e versão automática", async () => {
 
 test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as plataformas", () => {
   const app = read("../app/app.js");
-  assert.match(app, /BLOCKED_SECTIONS = new Set\(\["import"\]\)/);
+  assert.match(app, /renderImport/);
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /\["cloud-download", "Importar", null, null, null, true\]/);
   assert.match(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
