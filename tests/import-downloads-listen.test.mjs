@@ -14,7 +14,7 @@ import {
 import {
   ListenClient, driftCorrection, expectedPosition, webSocketTransport,
 } from "../app/listen.js";
-import { emptyLibrary, upsertImportedPlaylist } from "../app/library.js";
+import { emptyLibrary, upsertImportedPlaylist } from "../app/pages/library/library.js";
 
 test("TOTP: código de 6 dígitos determinístico", async () => {
   const key = spotifySecretKey([12, 56, 76, 33, 88, 44, 88, 33]);

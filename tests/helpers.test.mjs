@@ -5,7 +5,7 @@ import {
   marqueePlan, nextPlayableIndex, pullDownShouldClose, reorderQueue,
   sheetDragShouldClose, swipeDirection,
 } from "../app/player-helpers.js";
-import { collectContinuation, collectSections } from "../app/parser.js";
+import { collectContinuation, collectSections } from "../app/shared/parser.js";
 
 const lines = [
   { time: 10, text: "primeira" },

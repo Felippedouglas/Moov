@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import {
   cachedFetch, createPersistentCache, isFresh, makeEntry, pruneEntries,
 } from "../app/cache.js";
-import { mosaicCovers } from "../app/library.js";
+import { mosaicCovers } from "../app/pages/library/library.js";
 
 const fakeStorage = () => {
   const data = new Map();

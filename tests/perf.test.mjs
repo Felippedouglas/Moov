@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRequestScheduler, isRetryableError } from "../app/api.js";
+import { createRequestScheduler, isRetryableError } from "../app/shared/api.js";
 import { readFileSync } from "node:fs";
 
 test("scheduler: play/busca furam fila de fundo e teto é respeitado", async () => {
@@ -31,7 +31,7 @@ test("retry só em falha transitória (429/5xx/rede), nunca 4xx/CORS", () => {
 });
 
 test("transporte tem timeout, dedupe e sugestões liberadas no desktop", () => {
-  const api = readFileSync(new URL("../app/api.js", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../app/shared/api.js", import.meta.url), "utf8");
   assert.match(api, /readTimeout: timeout/);
   assert.match(api, /inflightRequests/);
   assert.match(api, /"music\/get_search_suggestions": \{ priority: 0/);
@@ -60,7 +60,7 @@ test("mobile sem arrastar; fila reordena pela alça; expandido sem camada perman
 });
 
 test("play rápido: visitorData pré-aquecido, hedge e pré-carga sem roubar banda", () => {
-  const api = readFileSync(new URL("../app/api.js", import.meta.url), "utf8");
+  const api = readFileSync(new URL("../app/shared/api.js", import.meta.url), "utf8");
   assert.match(api, /export function prewarmStream/);
   assert.match(api, /sleep\(1200\)/); // hedge das reservas
   const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");

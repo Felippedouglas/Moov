@@ -7,7 +7,7 @@ import {
   formatCacheLimitMb, normalizeCacheLimitMb, planCacheEviction,
   resolveDataSaver, shouldCacheTrack, snapCacheLimitMb,
 } from "../app/data-saver.js";
-import { normalizeSettings } from "../app/settings.js";
+import { normalizeSettings } from "../app/pages/settings/settings.js";
 import { pickAudioFormat } from "../app/stream.js";
 
 const MB = 1024 * 1024;

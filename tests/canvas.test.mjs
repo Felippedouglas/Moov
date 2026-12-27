@@ -5,7 +5,7 @@ import {
   extractCanvasUrl, fetchAnimatedCover, pickAnimatedCover,
   pickHlsVariant, pickSpotifyTrack,
 } from "../app/canvas.js";
-import { normalizeSettings } from "../app/settings.js";
+import { normalizeSettings } from "../app/pages/settings/settings.js";
 
 const track = { title: "Anti-Hero", artists: [{ name: "Taylor Swift" }],
   album: { name: "Midnights" } };

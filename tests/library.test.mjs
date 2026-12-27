@@ -10,7 +10,7 @@ import {
   recordPlay, removeAlbum, removeArtist,
   removeTrackFromPlaylist, renamePlaylist, saveAlbum, sleepRemainingMs,
   toggleLibraryFilter, toggleLiked, topArtists, topTracks, unblockItem, updateArtistThumbnail, visibleItems,
-} from "../app/library.js";
+} from "../app/pages/library/library.js";
 
 const track = (id, title = `Faixa ${id}`) => ({
   type: "track", videoId: id, title,

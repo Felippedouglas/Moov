@@ -23,7 +23,7 @@ test("nenhum fantasma de arrastar sobrevive ao fim do gesto", () => {
 import {
   addTrackToPlaylist, createPlaylist, dragPayloadForItem,
   dropVerdict, emptyLibrary,
-} from "../app/library.js";
+} from "../app/pages/library/library.js";
 
 test("arrastar inteiro — playlist adiciona, Baixadas baixa, fora não adiciona", () => {
   const lib = emptyLibrary();

@@ -7,7 +7,7 @@ import {
   parseItem,
   parseLyrics,
   parseQueue,
-} from "../app/parser.js";
+} from "../app/shared/parser.js";
 
 const trackItem = {
   musicResponsiveListItemRenderer: {

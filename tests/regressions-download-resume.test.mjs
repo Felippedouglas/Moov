@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fetchDirectAudio, DOWNLOAD_CLIENTS } from "../app/full-audio.js";
-import { parseHeader } from "../app/parser.js";
+import { parseHeader } from "../app/shared/parser.js";
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("download direto retoma no próximo cliente sem recomeçar", async () => {

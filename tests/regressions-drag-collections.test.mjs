@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import {
   canDrop, dragPayloadForItem, dropVerdict, emptyLibrary, isPlaylistSaved,
   libraryItems, normalizeLibrary, removeSavedPlaylist, savePlaylist,
-} from "../app/library.js";
+} from "../app/pages/library/library.js";
 
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/styles.css", import.meta.url), "utf8");

@@ -11,7 +11,7 @@ import {
   pickAudioFormat,
   summarizeAttempts,
 } from "../app/stream.js";
-import { androidRequestHeaders, fetchStreamUrl } from "../app/api.js";
+import { androidRequestHeaders, fetchStreamUrl } from "../app/shared/api.js";
 
 // Fixtures no formato real do endpoint "player" (cliente ANDROID_VR):
 // adaptiveFormats com URL direta, mimeType com codecs e bitrate em bps.

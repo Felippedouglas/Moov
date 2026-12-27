@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { fetchDirectAudio } from "../app/full-audio.js";
-import { thumbnailOf } from "../app/parser.js";
+import { thumbnailOf } from "../app/shared/parser.js";
 
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 const app = read("../app/app.js");

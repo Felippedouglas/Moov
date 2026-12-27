@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {
   collectSections, findRelatedBrowseId, parseCredits, parseItem,
-} from "../app/parser.js";
+} from "../app/shared/parser.js";
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("momentos/gêneros: categoria com params e cor", () => {
@@ -81,7 +81,7 @@ test("créditos: seções do diálogo MPTC", () => {
 
 test("descoberta só carrega na tela e busca tem podcasts/episódios", () => {
   const app = read("../app/app.js");
-  const api = read("../app/api.js");
+  const api = read("../app/shared/api.js");
   assert.match(api, /FEmusic_moods_and_genres/);
   assert.match(api, /FEmusic_new_releases/);
   assert.match(api, /FEmusic_podcasts/);
@@ -100,7 +100,7 @@ test("descoberta só carrega na tela e busca tem podcasts/episódios", () => {
 
 test("paradas por país e comunidade (sem vídeo)", () => {
   const app = read("../app/app.js");
-  const api = read("../app/api.js");
+  const api = read("../app/shared/api.js");
   const html = read("../app/index.html");
   assert.match(api, /CHART_COUNTRIES/);
   assert.match(api, /\["ZZ", "Global"\]/);

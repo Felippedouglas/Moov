@@ -102,7 +102,7 @@ test("troca vale na reprodução, salvo e baixada intactos", () => {
   assert.match(read("../app/player-helpers.js"),
     /current\.sourceVideoId === item\.videoId/);
   assert.match(app, /sourceVideoId: t\.sourceVideoId \|\| "",/);
-  assert.match(read("../app/library.js"), /sourceVideoId: str\(t\.sourceVideoId\)/);
+  assert.match(read("../app/pages/library/library.js"), /sourceVideoId: str\(t\.sourceVideoId\)/);
   // Busca de músicas e registro do motivo em Bugs.
   assert.match(app, /api\.search\(query, "songs"\)/);
   assert.match(app, /versão áudio preferida em/);

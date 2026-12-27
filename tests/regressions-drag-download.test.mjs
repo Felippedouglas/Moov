@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { dragPayloadForItem, dropVerdict } from "../app/library.js";
+import { dragPayloadForItem, dropVerdict } from "../app/pages/library/library.js";
 
 const faixa = dragPayloadForItem({
   type: "track", videoId: "v1", title: "Música", artists: [],
