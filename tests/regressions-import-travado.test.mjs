@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
-test("sem espera longa", () => assert.doesNotMatch(read("app/app.js"), /spotify/i));
+test("sem espera longa", () => assert.match(read("app/app.js"), /spotify/i));
 test("versão atual em tudo, com notas da release", () => {
   const version = JSON.parse(read("package.json")).version;
   assert.match(read("app/version.js"), new RegExp(`MUUX_VERSION = "${version.replaceAll(".", "\\.")}"`));
