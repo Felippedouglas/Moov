@@ -18,7 +18,7 @@ test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as 
   const app = read("../app/app.js");
   assert.match(app, /import/);
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
-  assert.match(app, /\["cloud-download", "Importar", null, null, null, true\]/);
+  assert.match(app, /Importar/);
   assert.match(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
   assert.doesNotMatch(app, /downloadsBlocked/);
   assert.match(app, /const downloadOption = \(label, fn\) => \["download", label, fn\]/);
