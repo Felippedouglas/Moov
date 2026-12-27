@@ -4,8 +4,8 @@ import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("sugestões e pesquisa rápidas", () => {
   assert.match(read("app/app.js"), /loadSuggestions\(input\.value, box\), 120\)/);
-  assert.match(read("app/api.js"), /get_search_suggestions": \{ priority: 0/);
-  assert.match(read("app/api.js"), /setTimeout\(\(\) => resolve\(null\), 800\)/);
+  assert.match(read("app/shared/api.js"), /get_search_suggestions": \{ priority: 0/);
+  assert.match(read("app/shared/api.js"), /setTimeout\(\(\) => resolve\(null\), 800\)/);
 });
 test("versão atual em tudo, com notas da release", () => {
   const version = JSON.parse(read("package.json")).version;

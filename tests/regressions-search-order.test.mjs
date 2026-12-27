@@ -5,7 +5,7 @@ import { collectSections, orderSearchSections, withTopArtist } from "../app/pars
 
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 const app = read("../app/app.js");
-const api = read("../app/api.js");
+const api = read("../app/shared/api.js");
 const css = read("../app/styles.css");
 
 const sec = (title, items, pos) => ({ title, items, _pos: pos });

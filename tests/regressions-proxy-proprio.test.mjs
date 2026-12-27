@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("proxy próprio do site preparado", () => {
-  assert.match(read("app/api.js"), /MUUX_WEB_PROXY/);
+  assert.match(read("app/shared/api.js"), /MUUX_WEB_PROXY/);
   assert.match(read("worker/muux-proxy.js"), /music\.youtube\.com\/youtubei\/v1\//);
 });
 test("versão atual em tudo, com notas da release", () => {

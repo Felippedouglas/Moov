@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseSearchSuggestions } from "../app/api.js";
+import { parseSearchSuggestions } from "../app/shared/api.js";
 
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/styles.css", import.meta.url), "utf8");

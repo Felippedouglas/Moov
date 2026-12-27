@@ -15,7 +15,7 @@ import {
   parseVersion,
   pickAsset,
   sha256Hex,
-} from "../app/updater.js";
+} from "../app/shared/updater.js";
 
 const require = createRequire(import.meta.url);
 

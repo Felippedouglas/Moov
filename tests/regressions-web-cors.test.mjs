@@ -28,7 +28,7 @@ globalThis.fetch = async (url, init) => {
     }),
   };
 };
-const api = await import("../app/api.js");
+const api = await import("../app/shared/api.js");
 
 test("web: sem transporte nativo, o transporte é web", () => {
   assert.equal(api.transportName(), "web");

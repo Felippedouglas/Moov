@@ -57,7 +57,7 @@ test("modal Baixar app: plataforma detectada e download direto", () => {
 });
 
 test("instaladores com os nomes reais da release são reconhecidos", async () => {
-  const { pickAsset } = await import("../app/updater.js");
+  const { pickAsset } = await import("../app/shared/updater.js");
   const asset = (name) => ({
     name,
     browser_download_url:

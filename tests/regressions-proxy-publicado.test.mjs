@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("proxy próprio publicado no app", () => {
-  assert.match(read("app/api.js"), /muux-proxy\.dfelipex18\.workers\.dev/);
+  assert.match(read("app/shared/api.js"), /muux-proxy\.dfelipex18\.workers\.dev/);
 });
 test("versão atual em tudo, com notas da release", () => {
   const version = JSON.parse(read("package.json")).version;
