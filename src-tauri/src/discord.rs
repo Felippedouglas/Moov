@@ -963,7 +963,7 @@ mod tests {
     fn sucesso_do_set_activity_limpa_o_erro() {
         let payload = json!({
             "cmd": "SET_ACTIVITY", "evt": null,
-            "data": { "name": "Muux", "type": 2 }, "nonce": "muux-2",
+            "data": { "name": "Moov", "type": 2 }, "nonce": "muux-2",
         });
         assert!(presence_outcome(&payload).unwrap().is_ok());
         // READY e outros eventos não são resposta de presença.
@@ -979,7 +979,7 @@ mod tests {
         }));
         let resposta = encode_frame(1, &json!({
             "cmd": "SET_ACTIVITY", "evt": null,
-            "data": { "name": "Muux", "type": 2,
+            "data": { "name": "Moov", "type": 2,
                       "details": "Pós (Ao Vivo)",
                       "state": "Felipe e Rodrigo" },
             "nonce": "muux-7",

@@ -4971,3 +4971,34 @@ body.pref-no-anim #listen-sheet { animation: none; transition: none; }
 
 .moov-switch { width: 132px; }
 .moov-switch button { padding: 6px 0; }
+
+.moov-switch-mobile { display: none; }
+@media (max-width: 1023px) { .moov-switch-mobile { display: flex; } }
+#moov-tour > div { animation: moov-in .35s cubic-bezier(.2,.9,.3,1.1); }
+
+/* Layout 2026 (padrão): biblioteca esquerda, centro largo, info direita */
+
+
+/* Layout padrão novo (alternativo = sem esta classe) */
+@media (min-width:1024px){
+}
+
+/* Padrão novo, fiel à referência (versão escura) */
+/* Layout da referência: nav na biblioteca + saudação */
+
+/* Layout padrão: estrutura própria, igual à referência (escuro) */
+@media (min-width:1024px){
+}
+.import-filter-row{display:flex;gap:8px;margin:10px 0}
+.import-filter-row input,.import-filter-row select{flex:1;background:#242424;color:#fff;border:1px solid #3a3a3a;border-radius:999px;padding:10px 14px;font:inherit}
+.import-filter-row select{flex:0 0 180px}
+.import-all{background:#fff;color:#111;border:0;border-radius:999px;padding:8px 14px;font-weight:600;cursor:pointer}
+.import-search-input{width:100%;background:#242424;color:#fff;border:1px solid #3a3a3a;border-radius:999px;padding:12px 16px;font:inherit;margin:10px 0}
+.import-list{max-height:50vh;overflow:auto}
+.import-playlist:hover{color:#fff}
+.import-run{position:sticky;bottom:0;width:100%}
+.import-all:hover{background:#fff;color:#111}
+#modal-body{overflow:hidden}
+#modal.is-import-playlists{overflow:hidden;display:flex;flex-direction:column}
+#modal.is-import-playlists #modal-body{display:flex;flex-direction:column;min-height:0}
+.import-list{flex:1;min-height:0;max-height:none}

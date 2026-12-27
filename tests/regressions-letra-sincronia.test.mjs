@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseLrc, findActiveLineIndex } from "../app/lyrics.js";
+import { parseLrc, findActiveLineIndex } from "../app/pages/player/lyrics.js";
 
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 

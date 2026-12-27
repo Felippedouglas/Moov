@@ -91,51 +91,71 @@ export async function spotifyAccessToken({ cookie, fetchJson, now = Date.now() }
   };
 }
 
-async function spotifyGet(fetchJson, token, url) {
+async function spotifyGet(fetchJson, token, url, attempt = 0) {
   const res = await fetchJson({
     url, method: "GET",
-    headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+    headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "App-Platform": "WebPlayer", "Spotify-App-Version": "1.2.0" },
   });
+  if (res?.status === 429 && attempt === 0) {
+    const wait = Math.min(90, Number(res.retryAfter) || 30);
+    await new Promise((r) => setTimeout(r, wait * 1000));
+    return spotifyGet(fetchJson, token, url, 1);
+  }
   if (res?.status === 401) throw new Error("Sessão do Spotify expirada. Entre de novo.");
-  if (!res || res.status >= 400) throw new Error(`Spotify respondeu ${res?.status || "sem rede"}.`);
+  if (!res || res.status >= 400) throw new Error(`Spotify respondeu ${res?.status || "sem rede"} em ${new URL(url).pathname}${res?.retryAfter ? `, tentar em ${res.retryAfter}s` : ""}: ${JSON.stringify(res?.data)?.slice(0, 200)}`);
   return res.data;
 }
 
-export async function spotifyPlaylists({ token, fetchJson }) {
-  const playlists = [];
-  let url = "https://api.spotify.com/v1/me/playlists?limit=50";
-  for (let page = 0; url && page < 40; page += 1) {
-    const data = await spotifyGet(fetchJson, token, url);
-    for (const p of data?.items || []) {
-      if (!p?.id) continue;
-      playlists.push({
-        source: "spotify", sourceId: p.id, name: p.name || "Playlist",
-        thumbnail: p.images?.[0]?.url || "",
-        total: p.tracks?.total ?? null,
-      });
+export async function spotifyPlaylists({ token, cookie, fetchJson }) {
+  const res = await fetchJson({
+    url: "https://api-partner.spotify.com/pathfinder/v2/query",
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "App-Platform": "WebPlayer", Accept: "application/json" },
+    body: JSON.stringify({
+      variables: { filters: ["Playlists"], order: null, textFilter: "", features: ["LIKED_SONGS","YOUR_EPISODES_V2","PRERELEASES","EVENTS"], limit: 50, offset: 0, flatten: false, expandedFolders: [], folderUri: null, includeFoldersWhenFlattening: true },
+      operationName: "libraryV3",
+      extensions: { persistedQuery: { version: 1, sha256Hash: "390c78e5b951029bad359785e69b07b536a509c581cbcd0aded5e5067f187455" } },
+    }),
+  });
+  const seen = new Set(), playlists = [];
+  const walk = (node) => {
+    if (!node || typeof node !== "object") return;
+    const uri = node.uri || node._uri || "";
+    const m = String(uri).match(/spotify:playlist:([A-Za-z0-9]+)/);
+    if (m && !seen.has(m[1])) {
+      const name = node.name || node.data?.name || node.attributes?.name || "";
+      if (name) { seen.add(m[1]); playlists.push({ source: "spotify", sourceId: m[1], name, thumbnail: node.images?.items?.[0]?.sources?.[0]?.url || node.data?.images?.items?.[0]?.sources?.[0]?.url || node.images?.[0]?.url || "", total: node.totalCount ?? null, owner: node.ownerV2?.data?.name || node.owner?.name || "", isPublic: node.attributes?.find?.((a) => a.key === "public")?.value === "true" }); }
     }
-    url = data?.next || null;
-  }
-  return playlists;
+    for (const v of Object.values(node)) walk(v);
+  };
+  walk(res?.data);
+  if (playlists.length) return playlists;
+  throw new Error(`biblioteca ${res?.status}: ${JSON.stringify(res?.data)?.slice(0, 200)}`);
 }
 
 export async function spotifyPlaylistTracks({ token, fetchJson, playlistId }) {
   const tracks = [];
-  let url = `https://api.spotify.com/v1/playlists/${encodeURIComponent(playlistId)}/tracks?limit=100&fields=next,items(track(id,name,duration_ms,artists(name),album(name,images)))`;
-  for (let page = 0; url && page < 100; page += 1) {
-    const data = await spotifyGet(fetchJson, token, url);
-    for (const item of data?.items || []) {
-      const t = item?.track;
-      if (!t?.name) continue;
-      tracks.push({
-        title: t.name,
-        artists: (t.artists || []).map((a) => a.name).filter(Boolean),
-        album: t.album?.name || "",
-        durationSeconds: t.duration_ms ? Math.round(t.duration_ms / 1000) : null,
-        thumbnail: t.album?.images?.[0]?.url || "",
-      });
+  let offset = 0;
+  for (let page = 0; page < 100; page += 1) {
+    const res = await fetchJson({
+      url: "https://api-partner.spotify.com/pathfinder/v2/query",
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "App-Platform": "WebPlayer" },
+      body: JSON.stringify({
+        variables: { uri: `spotify:playlist:${playlistId}`, offset, limit: 100, enableWatchFeedEntrypoint: false },
+        operationName: "fetchPlaylistContents",
+        extensions: { persistedQuery: { version: 1, sha256Hash: "21ea11a6ac75a5f3e01fd365d29c18e0a4a8b7dc09f89bbb5d73910190c6acaf" } },
+      }),
+    });
+    const items = (res?.data?.data || res?.data)?.playlistV2?.content?.items || [];
+    if (!items.length && page === 0) throw new Error(`conteúdo ${res?.status}: ${JSON.stringify(res?.data)?.slice(0,200)}`);
+    for (const item of items) {
+      const d = item?.itemV2?.data || item?.item?.data || item?.track?.data || item?.data;
+      if (!d?.name) continue;
+      tracks.push({ title: d.name, artists: (d.artists?.items || []).map((a) => a.profile?.name).filter(Boolean), album: d.albumOfTrack?.name || "", durationSeconds: d.duration?.totalMilliseconds ? Math.round(d.duration.totalMilliseconds/1000) : null, thumbnail: "" });
     }
-    url = data?.next || null;
+    if (items.length < 100) break;
+    offset += items.length;
   }
   return tracks;
 }
@@ -191,7 +211,7 @@ async function youtubeBrowse({ cookie, fetchJson, browseId, continuation }) {
   if (res?.status === 401 || res?.status === 403) {
     throw new Error("Sessão do YouTube expirada. Entre de novo.");
   }
-  if (!res || res.status >= 400) throw new Error(`YouTube respondeu ${res?.status || "sem rede"}.`);
+  if (!res || res.status >= 400) throw new Error(`YouTube respondeu ${res?.status || "sem rede"}${res?.retryAfter ? `, tentar em ${res.retryAfter}s` : ""}: ${JSON.stringify(res?.data)?.slice(0, 200)}`);
   return res.data;
 }
 
@@ -268,7 +288,7 @@ export function scoreMatch(wanted, candidate) {
 export function pickMatch(wanted, candidates) {
   let best = null, bestScore = 0;
   for (const candidate of candidates || []) {
-    if (candidate.type !== "track" || !candidate.videoId) continue;
+    if (!candidate.videoId) continue;
     const score = scoreMatch(wanted, candidate);
     if (score > bestScore) { bestScore = score; best = candidate; }
   }
@@ -378,4 +398,24 @@ export function parseSpotifyEmbed(html) {
       thumbnail: entity.coverArt?.sources?.[0]?.url || "",
     }));
   return { name: entity.name || entity.title || "Playlist importada", tracks };
+}
+
+export async function spotifyProfile({ token, fetchJson }) {
+  const call = (operationName, sha256Hash) => fetchJson({
+    url: "https://api-partner.spotify.com/pathfinder/v2/query",
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", "App-Platform": "WebPlayer" },
+    body: JSON.stringify({ variables: {}, operationName, extensions: { persistedQuery: { version: 1, sha256Hash } } }),
+  });
+  const [profile, account] = await Promise.all([
+    call("profileAttributes", "08ffb4730af3746e04a8301396f20875dbbce10c75243803091a9274eacc8ac0"),
+    call("accountAttributes", "d48062d0df0a256ff78ed9e232b83d238dcd710b371efd304b0e178b62595582"),
+  ]);
+  const text = JSON.stringify([profile?.data, account?.data]);
+  const pick = (re) => text.match(re)?.[1] || "";
+  return {
+    name: pick(/"displayName":"([^"]+)"/) || pick(/"name":"([^"]+)"/),
+    email: pick(/"email":"([^"]+)"/),
+    avatar: pick(/"url":"(https:[^"]+)"[^}]*"width"/) || pick(/"(https:\/\/i\.scdn\.co\/image\/[^"]+)"/),
+  };
 }

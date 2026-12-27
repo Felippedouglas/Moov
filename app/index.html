@@ -15,14 +15,14 @@
 </head>
 <body>
   <div id="splash" role="status" aria-label="Moov">
-    <svg class="splash-inf" viewBox="40 130 432 252" aria-hidden="true"><path d="M176 176c-52 0-94 36-94 80s42 80 94 80c70 0 106-160 176-160 52 0 94 36 94 80s-42 80-94 80c-70 0-106-160-176-160Z" transform="translate(-12 0)" fill="none" stroke="#e60914" stroke-width="58" pathLength="100" stroke-dasharray="48.3 2.5 46.7 2.5" stroke-dashoffset="-2.05"/></svg>
+    <img class="splash-inf" src="logo-moov.png" alt="">
   </div>
   <div id="net-banner" role="status" aria-live="polite" hidden></div>
   <!-- Nav do topo (PC): logo, home e busca fora dos painéis.
        No mobile ela some; a logo fica no topo do conteúdo e a
        busca mora na pílula da home e na página Explorar. -->
   <header id="topnav">
-    <button type="button" class="logo" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
+    <button type="button" class="logo" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="logo-moov.png" alt="" width="720" height="180" draggable="false"></button>
     <div class="moov-switch" role="tablist" aria-label="Moov">
       <button type="button" role="tab" data-moov="tv">TV</button>
       <button type="button" role="tab" data-moov="music">Music</button>
@@ -70,7 +70,11 @@
       <!-- Topo mobile: só a logo (busca na pílula da home e no
            Explorar). No PC some: logo/home/busca na nav do topo. -->
       <header id="topbar">
-        <button type="button" class="logo logo-mobile" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="symbol.svg" alt="" width="720" height="180" draggable="false"></button>
+        <button type="button" class="logo logo-mobile" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="logo-moov.png" alt="" width="720" height="180" draggable="false"></button>
+        <div class="moov-switch moov-switch-mobile" role="tablist" aria-label="Moov">
+          <button type="button" role="tab" data-moov="tv">TV</button>
+          <button type="button" role="tab" data-moov="music">Music</button>
+        </div>
         <a id="mobile-download" class="nav-download" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener" aria-label="Baixar o aplicativo Moov" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
         <button type="button" id="mobile-user" class="icon-btn nav-settings" aria-label="Abrir menu" title="Menu" aria-haspopup="menu" aria-expanded="false"><span data-icon="user" aria-hidden="true"></span></button>
       </header>
@@ -325,14 +329,51 @@
 <div id="moov-tv-screen" hidden style="position:fixed;left:0;right:0;bottom:0;top:64px;background:#000;z-index:60;"></div>
 <script>
 (function(){var k="moov-last";var last=localStorage.getItem(k);
-function show(v){localStorage.setItem(k,v);var scr=document.getElementById("moov-tv-screen");scr.hidden=v!=="tv";
+function show(v){localStorage.setItem(k,v);history.replaceState(null,"","/"+v);var scr=document.getElementById("moov-tv-screen");scr.hidden=v!=="tv";
 scr.classList.remove("moov-enter");void scr.offsetWidth;if(v==="tv")scr.classList.add("moov-enter");
-document.querySelector(".moov-switch").dataset.active=v;
+document.querySelectorAll(".moov-switch").forEach(function(e){e.dataset.active=v});var w=document.getElementById("moov-welcome");if(w&&!w.hidden){w.hidden=true;document.getElementById("moov-welcome-backdrop").hidden=true;localStorage.setItem("moov-welcome-seen","1")}
+if(v==="music"&&window.moovStartTour)setTimeout(window.moovStartTour,350);
 var c=document.querySelector(".topbar-center"); if(c)c.style.visibility=v==="tv"?"hidden":"";
 var u=document.querySelector("#top-user"); if(u)u.style.visibility=v==="tv"?"hidden":"";
 document.querySelectorAll("[data-moov]").forEach(function(b){b.setAttribute("aria-selected",b.dataset.moov===v)});}
 document.querySelectorAll("[data-moov]").forEach(function(b){b.addEventListener("click",function(){show(b.dataset.moov)})});
-show(last==="music"?"music":"tv");})();
+var route=location.pathname.replace(/\/+$/,"");
+var start=route.endsWith("/music")?"music":route.endsWith("/tv")?"tv":(last==="music"?"music":"tv");
+show(start);})();
+</script>
+<div id="moov-welcome-backdrop" hidden style="position:fixed;top:64px;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);z-index:999"></div>
+<div id="moov-welcome" hidden style="position:fixed;top:76px;left:88px;z-index:1000;background:#fff;color:#111;border-radius:16px;padding:20px;max-width:min(320px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.55)">
+<div style="width:14px;height:14px;background:#fff;transform:rotate(45deg);position:absolute;top:-7px;left:48px"></div>
+<p style="margin:0 0 6px;font-weight:700;font-size:17px">Chegou o Moov Music</p>
+<p style="margin:0 0 16px;color:#444;font-size:14px;line-height:1.5">Alterne entre apps aqui em cima para acessar o novo app.</p>
+<button id="moov-welcome-close" style="background:var(--red,#e60914);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:600;cursor:pointer">Fechar</button></div>
+<div id="moov-tour" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:1002;display:none;place-items:center;padding:20px">
+<div style="background:var(--bg-elevated);color:#fff;border:1px solid var(--border);border-radius:28px;padding:32px;max-width:440px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,.55)">
+<div style="width:52px;height:52px;border-radius:50%;background:var(--red,#e60914);display:grid;place-items:center;color:#fff;font-size:24px;font-weight:800;margin-bottom:20px" id="moov-tour-icon">♪</div>
+<p id="moov-tour-title" style="margin:0 0 8px;font-size:24px;font-weight:800"></p>
+<p id="moov-tour-text" style="margin:0 0 28px;color:#c9c9c9;font-size:15px;line-height:1.55"></p>
+<div id="moov-tour-dots" style="display:flex;gap:8px;justify-content:center;margin-bottom:24px"></div>
+<div style="display:flex;align-items:center;gap:10px">
+<button id="moov-tour-skip" style="background:none;color:#c9c9c9;border:0;padding:11px 6px;font-weight:600;cursor:pointer">Pular</button>
+<span style="flex:1"></span>
+<button id="moov-tour-prev" style="background:none;color:#fff;border:1px solid #555;border-radius:999px;padding:11px 22px;font-weight:600;cursor:pointer">Voltar</button>
+<button id="moov-tour-next" style="background:var(--red,#e60914);color:#fff;border:0;border-radius:999px;padding:11px 26px;font-weight:700;cursor:pointer">Próximo</button>
+</div></div></div>
+<script>
+(function(){
+if(!localStorage.getItem("moov-welcome-seen")){
+ setTimeout(function(){var w=document.getElementById("moov-welcome");w.hidden=false;document.getElementById("moov-welcome-backdrop").hidden=false;document.querySelectorAll(".moov-switch").forEach(function(e){e.style.position="relative";e.style.zIndex="1001"});
+ document.querySelectorAll(".moov-switch").forEach(function(e){e.style.boxShadow="0 0 0 2px var(--red,#e60914),0 0 24px rgba(230,9,20,.55)"});
+ document.getElementById("moov-welcome-close").onclick=function(){w.hidden=true;document.getElementById("moov-welcome-backdrop").hidden=true;localStorage.setItem("moov-welcome-seen","1")};},1200);
+}
+var steps=[["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 18v-6a9 9 0 0 1 18 0v6'/><path d='M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z'/></svg>","Bem-vindo ao Moov Music","Ouça suas músicas, álbuns e playlists."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2'/><circle cx='9' cy='7' r='4'/><path d='M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75'/></svg>","Ouvir junto","Crie uma sala e ouça com quem quiser, em sincronia."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round'><path d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z'/><path d='M19 10v2a7 7 0 0 1-14 0v-2'/><path d='M12 19v3'/></svg>","Letra e biblioteca","Letra sincronizada, biblioteca e downloads para ouvir offline."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='13' height='12' rx='2'/><path d='M6 20h5'/><rect x='17' y='8' width='5' height='12' rx='2'/></svg>","Multiplataforma","Windows, Linux, Android e web."]];
+var i=0,t=document.getElementById("moov-tour"),txt=document.getElementById("moov-tour-text");
+function paint(){var ic=document.getElementById("moov-tour-icon");ic.innerHTML=steps[i][0];ic.animate([{transform:"scale(.6)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:320,easing:"cubic-bezier(.2,.9,.3,1.2)"});document.getElementById("moov-tour-title").animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280});document.getElementById("moov-tour-title").textContent=steps[i][1];txt.textContent=steps[i][2];document.getElementById("moov-tour-next").textContent=i>=steps.length-1?"Finalizar":"Próximo";document.getElementById("moov-tour-prev").style.visibility=i===0?"hidden":"";var d=document.getElementById("moov-tour-dots");d.innerHTML="";steps.forEach(function(_,j){var dot=document.createElement("span");dot.style.cssText="width:"+(j===i?"22px":"8px")+";height:8px;border-radius:999px;background:"+(j===i?"var(--red,#e60914)":"#555");d.appendChild(dot)})}
+window.moovStartTour=function(force){if(!force&&localStorage.getItem("moov-tour-seen"))return;t.hidden=false;t.style.display="grid";i=0;paint()};
+document.getElementById("moov-tour-skip").onclick=function(){t.hidden=true;t.style.display="none";localStorage.setItem("moov-tour-seen","1")};
+document.getElementById("moov-tour-prev").onclick=function(){i=Math.max(0,i-1);paint()};
+document.getElementById("moov-tour-next").onclick=function(){if(i>=steps.length-1){t.hidden=true;t.style.display="none";localStorage.setItem("moov-tour-seen","1")}else{i++;paint()}};
+})();
 </script>
 </body>
 </html>

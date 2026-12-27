@@ -1,15 +1,15 @@
-// Muux — interface.
+// Moov Music — interface.
 // Navegação: Início, Explorar (busca + novidades enquanto vazio) e Biblioteca
 // local na barra lateral (playlists, álbuns salvos, artistas, curtidas).
 // Player próprio (mini + expandido) com motor de áudio próprio: o link
-// temporário de stream toca num <audio> do Muux; se o YouTube recusar
+// temporário de stream toca num <audio> do Moov Music; se o YouTube recusar
 // (sem login pode recusar conforme o IP), cai para o player incorporado
 // oculto, sem o usuário perceber. Foco é música: capa, fila e letra.
 // Sem servidor e sem login: tudo vem da camada de dados (api.js) e do
 // armazenamento local (fila, tema, buscas recentes).
 
 import { MUUX_VERSION } from "./version.js";
-import * as api from "./api.js";
+import * as api from "./shared/api.js";
 import {
   AUDIO_CHUNK_BYTES, assembleAudioParts, decodeBase64Chunk,
   nextChunkOffset, summarizeAttempts, validateAudioChunk,
@@ -28,12 +28,12 @@ import {
 } from "./player-helpers.js";
 import { buildHomeFeed, itemKey } from "./home-feed.js";
 import { extractCoverColor, gradientColor } from "./color.js";
-import * as lib from "./library.js";
+import * as lib from "./pages/library/library.js";
 import * as importer from "./import.js";
 import * as dl from "./downloads.js";
 import * as listen from "./listen.js";
-import { WebRtcGuest, WebRtcHost } from "./listen-webrtc.js";
-import { defaultListenTransport, newRoomCode } from "./listen-relay.js";
+import { WebRtcGuest, WebRtcHost } from "./pages/player/listen-webrtc.js";
+import { defaultListenTransport, newRoomCode } from "./pages/player/listen-relay.js";
 import { createPeerRoom, createPeerHostForCode, createPeerGuestTransport, createPeerRelayGuestTransport, normalizeDigits } from "./listen-peer.js";
 import { qrSvg } from "./qr.js";
 import {
@@ -45,7 +45,7 @@ import {
   buildDiscordActivity, discordActivityEssencial, discordActivityTemExtras,
   loadSettings, normalizeSettings, prefVisibleOn,
   renderTemplate, saveSettings,
-} from "./settings.js";
+} from "./pages/settings/settings.js";
 import {
   BUG_AREAS, bugStamp, createBugLog, formatAllBugs, formatBug,
 } from "./bugs.js";
@@ -59,7 +59,7 @@ import * as insights from "./insights.js";
 import {
   applyAudioVersion, audioVersionQuery, pickAudioVersion,
 } from "./audio-version.js";
-import * as updater from "./updater.js";
+import * as updater from "./shared/updater.js";
 import {
   DISCORD_MIN_INTERVAL_MS, createDiscordRateGate,
 } from "./discord-rate.js";
@@ -157,7 +157,7 @@ function loadStore() {
     merged.position = Number.isFinite(merged.position) && merged.position > 0
       ? merged.position : 0;
     // Sem botões Tudo/Curtidas: filtro antigo vira "mostrar tudo".
-    merged.libraryFilter = lib.normalizeLibraryFilter(merged.libraryFilter);
+    merged.libraryFilter = null; // filtro da biblioteca não persiste entre aberturas
     // Mapa versão vídeo -> versão áudio já resolvida:
     // repetir a faixa não paga a busca de novo.
     if (!merged.audioVersions || typeof merged.audioVersions !== "object" ||
@@ -786,7 +786,7 @@ async function loadMoreSection(id, button) {
         ? await cachedFetch(dataCache, `browse:${browseId}:${params}`, TTL.browse,
             () => api.browsePage(browseId, { params: decodeBrowseParams(params) }))
         : await browseData(browseId);
-      items = (data.sections || []).flatMap((sec) => sec.items || []);
+      items = (Array.isArray(data) ? data : data.sections || []).flatMap((sec) => sec.items || []);
       state.done = true;
     } else if (state.section.continuation) {
       const page = await api.continuationPage(state.endpoint, state.section.continuation);
@@ -1345,7 +1345,7 @@ async function playBrowseItem(item) {
   if (!browseId) return openItem(item);
   try {
     const data = await browseData(browseId);
-    const tracks = (data.sections || []).flatMap((s) =>
+    const tracks = (Array.isArray(data) ? data : data.sections || []).flatMap((s) =>
       (s.items || []).filter((i) => i.type === "track" && i.videoId));
     if (tracks.length) {
       playQueue(tracks, 0, queueSourceFromItem(item));
@@ -1790,7 +1790,7 @@ function chartsSections(country = "BR", opts = {}) {
   return cachedFetch(dataCache, `charts:${country}`, TTL.charts, async () => {
     const data = await api.charts(country);
     const name = chartCountryName(country);
-    return (data.sections || []).map((sec, i) => ({
+    return (Array.isArray(data) ? data : data.sections || []).map((sec, i) => ({
       ...sec,
       _icon: "trending-up",
       title: i === 0 ? `Paradas — ${name}` : (sec.title ? `Paradas — ${sec.title}` : `Paradas — ${name}`),
@@ -1814,7 +1814,7 @@ function discoverySections(kind, opts = {}) {
   };
   return cachedFetch(dataCache, kind, TTL.discovery, async () => {
     const data = await fetchers[kind]();
-    return (data.sections || []).slice(0, kind === "podcasts" ? 4 : 8);
+    return (Array.isArray(data) ? data : data.sections || []).slice(0, kind === "podcasts" ? 4 : 8);
   }, opts);
 }
 const catalogLoader = (kind) =>
@@ -2481,7 +2481,7 @@ async function loadTrackLazy(el, track, relatedBrowseId) {
       const data = await cachedFetch(dataCache, `related:${relatedBrowseId}`,
         TTL.browse, () => api.songRelated(relatedBrowseId));
       if (!el.isConnected) return;
-      const sections = (data.sections || [])
+      const sections = (Array.isArray(data) ? data : data.sections || [])
         .map((sec) => ({ ...sec, items: visible(sec.items || []) }))
         .filter((sec) => sec.items.length);
       el.innerHTML = sections.length
@@ -3051,14 +3051,14 @@ function sendDiscordActivity(activity, { extras = false } = {}) {
 }
 function doSendDiscordActivity(activity, { extras = false } = {}) {
   const bridge = discordBridge();
-  if (!bridge) return;
+  if (!bridge || discordUserDisconnected || discordStatus !== "connected") return;
   lastDiscordSentAt = Date.now();
   discordLastSendWasExtras = extras;
   const label = discordPresenceLabel(activity);
   const sentKey = activity ? `${extras ? "extras" : "essencial"}:${label}` : "limpa";
   if (sentKey !== discordLastSentKey) {
     discordLastSentKey = sentKey;
-    reportBug("discord", activity
+    if (settings.discord.enabled) reportBug("discord", activity
       ? `Presença enviada ao Discord${extras ? " (com capa/botão)" : ""}: ${label}`
       : "Presença limpa no Discord (pausado, oculto ou sem faixa).", "info");
   }
@@ -3461,7 +3461,7 @@ function notifyTrack(track) {
   try {
     if (typeof Notification === "undefined" ||
         Notification.permission !== "granted") return;
-    new Notification(track.title || "Muux", {
+    new Notification(track.title || "Moov Music", {
       body: artistNames(track), icon: track.thumbnail || undefined,
       tag: "muux-now-playing", silent: true,
     });
@@ -3569,9 +3569,10 @@ function importBridge() {
   return null;
 }
 
-async function importFetchJson(request) {
+async function importFetchJson(request, attempt = 0) {
   if (globalThis.muuxDesktop?.importFetch) {
-    return globalThis.muuxDesktop.importFetch(request);
+    const res = await globalThis.muuxDesktop.importFetch(request);
+    return res;
   }
   const http = globalThis.Capacitor?.Plugins?.CapacitorHttp;
   if (http?.request) {
@@ -3631,13 +3632,14 @@ function importResultHtml(r) {
 }
 async function importSearchTracks(wanted) {
   const artist = (wanted.artists || [])[0] || "";
-  const queries = [`${wanted.title} ${artist}`.trim(), wanted.title];
+  const queries = [`${wanted.title} - ${artist}`.trim(), wanted.title];
   const seen = new Set(), out = [];
   for (const query of queries) {
-    const data = await api.search(query, "songs");
-    for (const item of (data.sections || []).flatMap((sec) => sec.items || [])) {
+    const data = await api.search(query);
+    for (const item of (Array.isArray(data) ? data : data.sections || []).flatMap((sec) => sec.items || [])) {
       if (item.videoId && !seen.has(item.videoId)) { seen.add(item.videoId); out.push(item); }
     }
+    bugError("importar", `busca "${query}": ${out.length} candidatos ${JSON.stringify(data)?.slice(0,300)}`, new Error("registro"));
     if (importer.pickMatch(wanted, out)) break;
   }
   return out;
@@ -3656,7 +3658,7 @@ async function importByLink() {
     if (link.source === "youtube") {
       const data = await api.browsePage(api.playlistBrowseId(link.id));
       name = data.header?.title || "Playlist importada";
-      sourceTracks = (data.sections || []).flatMap((sec) =>
+      sourceTracks = (Array.isArray(data) ? data : data.sections || []).flatMap((sec) =>
         (sec.items || []).filter((i) => i.type === "track" && i.videoId)
           .map((i) => ({ ...i, matched: i })));
       sourceKey = `youtube:${link.id}`;
@@ -3698,10 +3700,10 @@ function importCardHtml() {
     const connected = Boolean(getSession(provider));
     return `
     <div class="import-provider">
-      <span class="import-provider-badge" aria-hidden="true">${icon("music", 20)}</span>
+      <span class="import-provider-badge" aria-hidden="true">${provider === "spotify" ? `<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><circle cx="12" cy="12" r="10"/><path fill="#111" d="M7 10.2c3.3-1 6.8-.8 9.7.7l-.6 1.4c-2.6-1.3-5.7-1.5-8.6-.6zM7.3 13c2.7-.8 5.5-.6 7.9.6l-.5 1.2c-2.1-1-4.6-1.2-7-.5zM7.6 15.6c2.2-.6 4.4-.4 6.3.5l-.5 1c-1.6-.8-3.6-.9-5.5-.4z"/></svg>` : `<svg viewBox="0 0 24 24" width="22" height="22" fill="#fff"><rect x="2" y="5" width="20" height="14" rx="4"/><path fill="#111" d="M10 9l5 3-5 3z"/></svg>`}</span>
       <div class="import-provider-text">
         <strong>${label}</strong>
-        <span>${connected ? "Conectado neste aparelho" : "Todas as playlists da sua conta"}</span>
+        <span>${connected ? (() => { const pr = JSON.parse(localStorage.getItem(`moov-import-${provider}-profile`) || "{}"); return pr.name ? `${esc(pr.name)}${pr.email ? ` · ${esc(pr.email)}` : ""}` : "Conectado neste aparelho"; })() : "Todas as playlists da sua conta"}</span>
       </div>
       ${connected
         ? `<button type="button" class="btn-connect" data-import-list="${provider}">Ver playlists</button>
@@ -3765,16 +3767,18 @@ async function importList(provider) {
     if (provider === "spotify") {
       const { token } = await importer.spotifyAccessToken({ cookie, fetchJson: importFetchJson });
       importState.spotifyToken = token;
-      playlists = await importer.spotifyPlaylists({ token, fetchJson: importFetchJson });
+      playlists = await importer.spotifyPlaylists({ token, cookie, fetchJson: importFetchJson });
+      const profile = await importer.spotifyProfile({ token, fetchJson: importFetchJson }).catch(() => null);
+      if (profile?.name) localStorage.setItem("moov-import-spotify-profile", JSON.stringify(profile));
     } else {
       playlists = await importer.youtubePlaylists({ cookie, fetchJson: importFetchJson });
     }
     importState.provider = provider;
     importState.playlists = playlists;
-    area.innerHTML = playlists.length ? `
+    area.innerHTML = ""; if (playlists.length) { openModal("Playlists encontradas", `
       <div class="import-list-head">
         <strong>${playlists.length} playlists</strong>
-        <button type="button" class="import-all" id="import-all">Selecionar todas</button>
+        <button type="button" class="import-all" id="import-all">Selecionar todas</button></div><div class="import-filter-row"><input type="search" id="import-search" class="import-search-input" placeholder="Pesquisar playlist">
       </div>
       <div class="import-list">
       ${playlists.map((p, i) => `
@@ -3786,17 +3790,31 @@ async function importList(provider) {
           <strong>${esc(p.name)}</strong>
           <span>${p.total != null ? `${p.total} músicas` : "Playlist"}</span>
         </span>
-        <input type="checkbox" class="import-check" data-import-check="${i}" checked
+        <input type="checkbox" class="import-check" data-import-check="${i}"
           aria-label="Importar ${esc(p.name)}">
       </label>`).join("")}
       </div>
-      <button type="button" class="btn-connect import-run" id="import-run">Importar selecionadas</button>
+      <button type="button" class="btn-connect import-run" id="import-run" disabled>Importar selecionadas</button>
       <div id="import-progress" role="status"></div>
-      <div id="import-report"></div>`
-      : `<p class="settings-help">Nenhuma playlist encontrada na conta.</p>`;
+      <div id="import-report"></div>`);
+      $("#modal").classList.add("is-import-playlists"); }
+    else area.innerHTML = `<p class="settings-help">Nenhuma playlist encontrada na conta.</p>`;
     $("#import-all")?.addEventListener("click", () =>
-      area.querySelectorAll("[data-import-check]").forEach((c) => { c.checked = true; }));
+      (() => { const boxes=[...document.querySelectorAll("[data-import-check]")]; const all=boxes.every(c=>c.checked); boxes.forEach(c=>{c.checked=!all;}); $("#import-all").textContent = all ? "Selecionar todas" : "Desmarcar tudo"; })());
     $("#import-run")?.addEventListener("click", importRun);
+    const applyImportFilter = () => {
+      const q = ($("#import-search")?.value || "").toLowerCase();
+      const f = "all";
+      document.querySelectorAll(".import-playlist").forEach((el) => {
+        const checked = el.querySelector("[data-import-check]")?.checked;
+        el.hidden = (q && !el.textContent.toLowerCase().includes(q)) || (f === "selected" && !checked) || (f === "unselected" && checked);
+      });
+    };
+    $("#import-search")?.addEventListener("input", applyImportFilter);
+    document.querySelectorAll("[data-import-check]").forEach((c) => c.addEventListener("change", () => {
+      $("#import-run").disabled = !document.querySelector("[data-import-check]:checked");
+    }));
+    $("#import-filter")?.addEventListener("change", applyImportFilter);
   } catch (error) {
     bugError("importar", `listar playlists de ${provider} falhou`, error);
     area.innerHTML = `<p class="settings-help">${esc(error?.message || "Não foi possível listar as playlists.")}</p>`;
@@ -3806,12 +3824,14 @@ async function importList(provider) {
 }
 
 async function importRun() {
+  const modalBody = $("#modal-body");
   const area = $("#import-area");
   const progress = $("#import-progress");
   const reportBox = $("#import-report");
-  const selected = [...area.querySelectorAll("[data-import-check]:checked")]
+  const selected = [...document.querySelectorAll("[data-import-check]:checked")]
     .map((c) => importState.playlists[Number(c.dataset.importCheck)]);
   if (!selected.length) return toast("Selecione ao menos uma playlist.");
+  closeModal();
   const provider = importState.provider;
   const cookie = getSession(provider);
   try {
@@ -3830,6 +3850,7 @@ async function importRun() {
         return result;
       },
       onProgress: ({ playlist, done, total, matched, missing }) => {
+        bugError("importar", `progresso ${playlist?.name}: ${done}/${total} encontradas ${matched} faltando ${missing}`, new Error("registro"));
         if (progress) progress.innerHTML =
           importProgressHtml(playlist, done, total, matched, missing);
       },
@@ -4226,7 +4247,7 @@ async function downloadBrowseItem(item) {
   toast("Buscando as músicas para baixar…");
   try {
     const data = await browseData(browseId);
-    const tracks = (data.sections || []).flatMap((sec) =>
+    const tracks = (Array.isArray(data) ? data : data.sections || []).flatMap((sec) =>
       (sec.items || []).filter((i) => i.type === "track" && i.videoId));
     await downloadTracks(tracks, `“${item.title}”`);
   } catch (error) {
@@ -4477,7 +4498,7 @@ function userSeek(time, { play = false } = {}) {
 }
 
 function listenShareText() {
-  return `Ouvir junto no Muux — código da sala: ${listenClient.room}`;
+  return `Ouvir junto no Moov Music — código da sala: ${listenClient.room}`;
 }
 
 function listenMembersHtml() {
@@ -4508,7 +4529,7 @@ function listenRoomHtml() {
     <div class="listen-room-main">
       <p class="listen-room-label">Código da sala</p>
       <p class="listen-room-code" aria-label="Código ${esc(listenClient.room.split("").join(" "))}">${esc(listenClient.room)}</p>
-      <div class="listen-qr-wrap">${qrSvg(`Muux sala ${listenClient.room}`)}</div>
+      <div class="listen-qr-wrap">${qrSvg(`Moov Music sala ${listenClient.room}`)}</div>
       <div class="listen-room-actions">
         <button type="button" class="listen-create" data-listen-share>${icon("share-2", 18)} Compartilhar</button>
         <button type="button" class="listen-join" data-listen-copy>${icon("copy", 18)} Copiar código</button>
@@ -4540,7 +4561,7 @@ function wireListenRoom(box) {
   $("[data-listen-share]", box)?.addEventListener("click", async () => {
     const text = listenShareText();
     if (navigator.share) {
-      try { await navigator.share({ title: "Muux — Ouvir junto", text }); return; }
+      try { await navigator.share({ title: "Moov Music — Ouvir junto", text }); return; }
       catch { /* cancelado ou sem suporte: cai para copiar */ }
     }
     if (await copyBugText(text)) toast("Convite copiado.");
@@ -5398,7 +5419,7 @@ async function checkUpdates({ manual = false } = {}) {
     paintUpdateStatus();
     if (result.status === "disponivel") {
       confirmAction({
-        title: `Muux ${result.version} disponível`,
+        title: `Moov Music ${result.version} disponível`,
         message: "Quer baixar e instalar a nova versão agora?",
         confirmLabel: "Baixar e instalar",
         onConfirm: () => installUpdate(result),
@@ -5472,7 +5493,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
             </div>
             ${bridge
               ? `<p class="settings-help">Conecta direto com o Discord aberto neste computador, sem login e sem abrir o navegador. Aparece com uma música tocando e o compartilhamento de atividade ligado no Discord (Privacidade de atividade).</p>`
-              : `<p class="settings-help">${discordUnavailableText()} Abra o Muux no computador, com o Discord aberto lá.</p>`}
+              : `<p class="settings-help">${discordUnavailableText()} Abra o Moov Music no computador, com o Discord aberto lá.</p>`}
             <p class="settings-help" id="discord-diag" role="status"></p>
             <details class="settings-more">
               <summary>Como funciona ${icon("chevron-down", 16)}</summary>
@@ -5526,7 +5547,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         <span class="settings-card-icon">${icon("settings", 20)}</span>
         <div class="settings-card-titles">
           <h2 id="settings-prefs-title">Preferências</h2>
-          <p>Personalize o Muux.</p>
+          <p>Personalize o Moov Music.</p>
         </div>
       </div>
       <div class="settings-group"><h3>Aparência</h3>
@@ -5643,7 +5664,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         <span class="settings-card-icon">${icon("chart-column", 20)}</span>
         <div class="settings-card-titles">
           <h2 id="settings-stats-title">Estatísticas</h2>
-          <p>O que você ouviu no Muux.</p>
+          <p>O que você ouviu no Moov Music.</p>
         </div>
       </div>
       ${statsSectionHtml()}
@@ -5654,7 +5675,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         <span class="settings-card-icon">${icon("download", 20)}</span>
         <div class="settings-card-titles">
           <h2 id="settings-updates-title">Atualizações</h2>
-          <p>Versão instalada: Muux ${MUUX_VERSION}.</p>
+          <p>Versão instalada: Moov Music ${MUUX_VERSION}.</p>
         </div>
       </div>
       <p class="settings-help" id="update-status" role="status">${esc(updateState.message || "")}</p>
@@ -5663,7 +5684,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         <span class="settings-line-desc">Só instala depois da sua confirmação.</span></div>
         <button type="button" class="btn-connect" id="update-check">Verificar atualizações</button>
       </div>
-      ${toggle("pref-check-updates", "Verificar ao abrir o Muux",
+      ${toggle("pref-check-updates", "Verificar ao abrir o Moov Music",
         "Avisa se houver versão nova; nunca instala sozinho.",
         settings.prefs.checkUpdatesOnOpen)}
     </section>
@@ -5677,15 +5698,17 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         </div>
       </div>
       <dl class="about-rows">
-        <div class="about-row"><dt>Versão</dt><dd>Muux ${MUUX_VERSION}</dd></div>
+        <div class="about-row"><dt>Versão</dt><dd>Moov Music ${MUUX_VERSION}</dd></div>
         <div class="about-row"><dt>Motor da faixa atual</dt>
           <dd id="settings-engine">${engine === "audio" ? "Próprio" : engine === "iframe" ? "Incorporado (fallback)" : "—"}</dd></div>
       </dl>
+      <button type="button" onclick="window.moovStartTour&&window.moovStartTour(true)" id="settings-tour" style="margin-top:16px;background:var(--red,#e60914);color:#fff;border:0;border-radius:999px;padding:10px 22px;font-weight:700;cursor:pointer">Ver apresentação</button>
     </section>
   </div>`;
 
   // Subpáginas: principal só com a lista de itens separados e o
   // Sobre no final; cada item abre a própria página, com voltar.
+  $("#settings-tour", view)?.addEventListener("click", () => window.moovStartTour?.(true));
   const page = $(".settings-page", view);
   const head = $(".settings-head", view);
   const cards = {
@@ -5730,6 +5753,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
       ...(platform === "web" ? [] :
         [["updates", "download", "Atualizações", "Verificar e instalar nova versão"]]),
       ["discord", "audio-lines", "Conectar com Discord", "Mostrar o que estou ouvindo"],
+      ["import", "cloud-download", "Importar", "Spotify e YouTube"],
       ["bugs", "circle-alert", "Bugs", "Erros de todas as ferramentas"],
     ].map(([key, ic, label, desc, blocked]) => `
       <button type="button" class="settings-nav-row" data-settings-go="${key}" ${blocked ? "disabled" : ""}>
@@ -5771,7 +5795,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
         <span class="status-pill" id="bugs-count"></span>
       </div>
       <div class="bugs-meta">
-        <span>Muux ${MUUX_VERSION}</span>
+        <span>Moov Music ${MUUX_VERSION}</span>
         <span aria-hidden="true">·</span>
         <span>Motor: ${engine === "audio" ? "próprio" : engine === "iframe" ? "incorporado" : "—"}</span>
       </div>
@@ -5949,7 +5973,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
 // celular) quando houver — aí o rótulo é "livre no aparelho".
 // Senão a estimativa do navegador é só a cota que ele libera
 // para o site (ex.: ~10 GB), não o livre do celular: o rótulo
-// vira "disponível para o Muux". Sem leitura, freeBytes fica
+// vira "disponível para o Moov Music". Sem leitura, freeBytes fica
 // null e o slider vale só pelo teto de 2 GB.
 let deviceStorage = null;
 let lastCacheUsageBytes = 0;
@@ -6011,7 +6035,7 @@ function paintDataSaverSettings() {
           ? "Espaço disponível: indisponível nesta plataforma."
           : storage.source === "native"
             ? `Espaço livre no aparelho: ${dl.formatBytes(storage.freeBytes)}`
-            : `Espaço disponível para o Muux: ${dl.formatBytes(storage.freeBytes)}`;
+            : `Espaço disponível para o Moov Music: ${dl.formatBytes(storage.freeBytes)}`;
       }
       // Slider limitado ao que cabe: teto de 2 GB e espaço livre.
       // Se o limite salvo passar disso (ex.: aparelho encheu),
@@ -6199,7 +6223,7 @@ function closeModal() {
 }
 
 // Ferramentas bloqueadas temporariamente: só opacity, sem texto.
-const BLOCKED_SECTIONS = new Set(["import"]);
+const BLOCKED_SECTIONS = new Set([]);
 // Download para ouvir offline vale em todas as plataformas
 // (IndexedDB + ponte nativa no desktop/Android): PC igual ao mobile.
 const downloadOption = (label, fn) => ["download", label, fn];
@@ -6214,14 +6238,16 @@ function openUserMenu(anchor = null) {
   }
   const btn = anchor || (isMobileLayout() ? $("#mobile-user") : $("#top-user"));
   const go = (section) => () => {
+    closeMenu();
     settingsSection = section;
     goToView("settings");
+    renderSettingsPage(section);
   };
   openOptionsMenu([
     ["users", "Ouvir junto", () => { closeMenu(); openListenSheet(); },
       null, "Mesma música, em qualquer rede"],
     ["chart-column", "Estatísticas", go("stats"), null, "O que você ouviu neste aparelho"],
-    ["cloud-download", "Importar", null, null, null, true],
+    ["cloud-download", "Importar", go("import"), null, "Spotify e YouTube"],
     ["settings", "Configurações", go("main"), null, "Preferências, acessibilidade e mais"],
   ], btn, null, null, { floating: true, userMenu: true });
 }
@@ -6309,7 +6335,7 @@ function saveQueueAsPlaylist() {
 
 // ---------- Compartilhar ----------
 async function shareItem(item) {
-  const title = item?.title || "Muux";
+  const title = item?.title || "Moov Music";
   const text = [title, artistNames(item)].filter(Boolean).join(" — ");
   const url = item?.videoId
     ? `https://music.youtube.com/watch?v=${item.videoId}`
@@ -7035,7 +7061,7 @@ attachSheetDrag($("#modal"), {
 // (api.fetchStreamUrl, 1 requisição ao tocar). Se o YouTube recusar o
 // link (sem login pode recusar conforme o IP), o stream falhar ou o
 // codec não tocar, cai automaticamente para o iframe incorporado oculto
-// (#yt-host no CSS), na mesma posição. A interface é sempre a do Muux.
+// (#yt-host no CSS), na mesma posição. A interface é sempre a do Moov Music.
 let ytPlayer = null;
 let ytReady = false;
 let ytMode = null; // "api" (iframe_api) | "direct" (iframe + postMessage)
@@ -9448,7 +9474,7 @@ function updatePlayerUi() {
     const slot = $("[data-repeat-icon]", b);
     if (slot) slot.innerHTML = icon(store.repeat === "one" ? "repeat-1" : "repeat", 24);
   });
-  document.title = track ? `${track.title} • Muux` : "Muux";
+  document.title = track ? `${track.title} • Moov Music` : "Moov";
   $$(".queue-row").forEach((row) =>
     row.classList.toggle("is-playing",
       Number(row.dataset.dragQueue) === store.queueIndex && playing));
@@ -10899,7 +10925,7 @@ if (!window.muuxDesktop && !window.Capacitor) {
       el.className = "nav-download";
       el.href = "https://github.com/Felippedouglas/Moov/releases";
       el.rel = "noopener";
-      el.setAttribute("aria-label", "Baixar o aplicativo Muux");
+      el.setAttribute("aria-label", "Baixar o aplicativo Moov Music");
       el.title = "Baixar o aplicativo";
       el.innerHTML = `${icon("download", 20)}<span>Baixar app</span>`;
       $(userId)?.before(el);
@@ -10952,8 +10978,8 @@ async function openDownloadAppModal() {
   openModal("Baixar o aplicativo", `
     <div class="download-app">
       <div class="download-app-hero">
-        <img src="symbol.svg" alt="" class="download-app-logo" draggable="false">
-        <h3>Muux no seu aparelho</h3>
+        <img src="logo-moov.png" alt="" class="download-app-logo" draggable="false">
+        <h3>Moov Music no seu aparelho</h3>
         <div class="download-app-chips">
           <span>${icon("download", 15)} Ouvir offline</span>
           <span>${icon("audio-lines", 15)} Conectar ao discord</span>
@@ -10995,7 +11021,7 @@ async function openDownloadAppModal() {
         ${osIcon(detected, 20)}
         <span>Baixar para ${esc(detectedInfo.label)}</span>
       </a>
-      <p class="download-app-meta">${version ? `Muux ${esc(version)} · ` : ""}${esc(detectedInfo.detail)}${mainAsset.size ? ` · ${formatDownloadSize(mainAsset.size)}` : ""}</p>`;
+      <p class="download-app-meta">${version ? `Moov Music ${esc(version)} · ` : ""}${esc(detectedInfo.detail)}${mainAsset.size ? ` · ${formatDownloadSize(mainAsset.size)}` : ""}</p>`;
   } else if (detectedInfo) {
     main.innerHTML = `
       <p class="download-app-status">Não encontrei o instalador para
@@ -11003,7 +11029,7 @@ async function openDownloadAppModal() {
       do GitHub abaixo para baixar manualmente.</p>`;
   } else {
     main.innerHTML = `
-      <p class="download-app-status">Ainda não há aplicativo do Muux
+      <p class="download-app-status">Ainda não há aplicativo do Moov Music
       para esta plataforma. Veja as plataformas disponíveis abaixo.</p>`;
   }
   // A área das outras plataformas aparece sempre: com download
@@ -11434,7 +11460,7 @@ document.addEventListener("dragstart", (ev) => {
   markInvalidDropTargets(dragPayload);
   try {
     ev.dataTransfer.effectAllowed = queueDragFrom !== null ? "copyMove" : "copy";
-    ev.dataTransfer.setData("text/plain", dragPayload.item.title || "Muux");
+    ev.dataTransfer.setData("text/plain", dragPayload.item.title || "Moov Music");
     const ghost = makeDragGhost(dragPayload);
     ghost.classList.add("is-native");
     document.body.appendChild(ghost);
@@ -12179,7 +12205,7 @@ applyRate();
 updateSleepUi();
 syncSearchFields();
 renderSidebarLibrary();
-{ const v = $("#app-version"); if (v) v.textContent = `Muux ${MUUX_VERSION}`; }
+{ const v = $("#app-version"); if (v) v.textContent = `Moov Music ${MUUX_VERSION}`; }
 syncNowPanelLayout();
 updatePlayerUi();
 history.replaceState({ muux: 0, depth: 0 }, "");

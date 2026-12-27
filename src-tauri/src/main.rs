@@ -16,6 +16,7 @@ use tauri::{WebviewUrl, WebviewWindowBuilder};
 mod discord;
 
 const PORT: u16 = 47821;
+static APP: std::sync::OnceLock<tauri::AppHandle> = std::sync::OnceLock::new();
 const BROWSER_UA: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 \
     (KHTML, like Gecko) Chrome/138.0.0.0 Safari/537.36";
 
@@ -162,8 +163,8 @@ struct ImportRequest {
 
 #[tauri::command]
 async fn import_fetch(request: ImportRequest) -> Value {
-    const HOSTS: [&str; 9] = [
-        "open.spotify.com", "api.spotify.com", "music.youtube.com",
+    const HOSTS: [&str; 11] = [
+        "open.spotify.com", "api.spotify.com", "spclient.wg.spotify.com", "api-partner.spotify.com", "music.youtube.com",
         "raw.githubusercontent.com", "code.thetadev.de",
         "yt.chocolatemoo53.com", "inv.nadeko.net",
         "invidious.nerdvpn.de", "invidious.privacyredirect.com",
@@ -202,9 +203,11 @@ async fn import_fetch(request: ImportRequest) -> Value {
         Err(_) => return json!({ "status": 0, "data": null }),
     };
     let status = resp.status().as_u16();
+    let retry_after = resp.headers().get("retry-after")
+        .and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
     let text = resp.text().await.unwrap_or_default();
     let data: Value = serde_json::from_str(&text).unwrap_or(Value::String(text));
-    json!({ "status": status, "data": data })
+    json!({ "status": status, "data": data, "retryAfter": retry_after })
 }
 
 // ---------- Discord Rich Presence (discord.rs) ----------
@@ -248,10 +251,36 @@ async fn discord_status() -> Value {
 // Janela separada com data_directory próprio e leitura de cookies
 // do WebView. Import por arquivo continua disponível.
 #[tauri::command]
-fn import_login(provider: String) -> Value {
-    let _ = provider;
-    json!({ "ok": false,
-            "message": "Login de importação ainda não portado para o Tauri." })
+async fn import_login(app: tauri::AppHandle, provider: String) -> Value {
+    let (url_text, wanted): (&str, &[&str]) = match provider.as_str() {
+        "spotify" => ("https://accounts.spotify.com/login", &["sp_dc"]),
+        "youtube" => ("https://music.youtube.com/", &["SAPISID", "__Secure-3PAPISID"]),
+        _ => return json!({ "ok": false, "message": "Plataforma desconhecida." }),
+    };
+    let url: tauri::Url = match url_text.parse() { Ok(u) => u, Err(_) => return json!({"ok":false}) };
+    let window = match WebviewWindowBuilder::new(&app, "import-login", WebviewUrl::External(url.clone()))
+        .title("Entrar na conta")
+        .inner_size(520.0, 720.0)
+        .user_agent(BROWSER_UA)
+        .build() {
+        Ok(w) => w,
+        Err(e) => return json!({ "ok": false, "message": e.to_string() }),
+    };
+    for _ in 0..600 {
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        if let Ok(cookies) = window.cookies_for_url(url.clone()) {
+            let found: Vec<String> = cookies.iter()
+                .filter(|c| wanted.contains(&c.name()))
+                .map(|c| format!("{}={}", c.name(), c.value()))
+                .collect();
+            if !found.is_empty() {
+                let _ = window.close();
+                return json!({ "ok": true, "cookie": found.join("; ") });
+            }
+        }
+    }
+    let _ = window.close();
+    json!({ "ok": false, "message": "Login não concluído." })
 }
 
 #[tauri::command]
@@ -351,7 +380,10 @@ fn dispatch_http_command(cmd: &str, args: &Value) -> Result<Value, String> {
         "discord_disconnect" => discord::disconnect(),
         "discord_status" => discord::status_value(),
         "import_login" => {
-            import_login(get("provider").as_str().unwrap_or("").to_string())
+            match APP.get() {
+                Some(app) => tauri::async_runtime::block_on(import_login(app.clone(), get("provider").as_str().unwrap_or("").to_string())),
+                None => json!({ "ok": false, "message": "App não pronto." }),
+            }
         }
         "import_logout" => {
             import_logout(get("provider").as_str().unwrap_or("").to_string())
@@ -639,6 +671,7 @@ fn main() {
         ])
         .setup(|app| {
             discord::set_app_handle(app.handle().clone());
+            let _ = APP.set(app.handle().clone());
             start_local_server(app.handle().clone());
             // Em dev, ?muux-dev=1 faz o app não registrar o service
             // worker em desenvolvimento.
@@ -649,7 +682,7 @@ fn main() {
             };
             let url = url_text.parse().expect("URL local");
             WebviewWindowBuilder::new(app, "main", WebviewUrl::External(url))
-                .title("Muux")
+                .title("Moov")
                 .inner_size(1280.0, 820.0)
                 .min_inner_size(420.0, 560.0)
                 .background_color(tauri::window::Color(0x12, 0x10, 0x1d, 0xff))
@@ -659,5 +692,5 @@ fn main() {
             Ok(())
         })
         .run(tauri::generate_context!())
-        .expect("erro ao iniciar o Muux");
+        .expect("erro ao iniciar o Moov Music");
 }

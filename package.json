@@ -1,7 +1,7 @@
 {
   "author": {
     "email": "87235716+Felippedouglas@users.noreply.github.com",
-    "name": "Muux"
+    "name": "Moov"
   },
   "dependencies": {
     "muux-login": "file:plugins/muux-login"
@@ -14,7 +14,7 @@
     "@capacitor/core": "8.7.1",
     "@tauri-apps/cli": "^2"
   },
-  "name": "muux",
+  "name": "moov",
   "private": true,
   "scripts": {
     "build:linux": "tauri build --bundles appimage,deb",
@@ -30,7 +30,7 @@
     "tauri": "tauri",
     "test": "node --test \"tests/*.test.mjs\""
   },
-  "version": "3.0.0",
+  "version": "3.89.0",
   "homepage": "https://github.com/Felippedouglas/Moov",
   "repository": {
     "type": "git",

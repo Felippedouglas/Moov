@@ -6,7 +6,7 @@ import {
   fetchSyncedLyricsDetailed,
   findActiveLineIndex,
   parseLrc,
-} from "../app/lyrics.js";
+} from "../app/pages/player/lyrics.js";
 
 test("parseLrc aceita timestamps variados e ordena por tempo", () => {
   const lines = parseLrc([
