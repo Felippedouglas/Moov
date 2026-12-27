@@ -85,7 +85,7 @@ test("pickAsset: rejeita host estranho, http e outro repositório", () => {
   const urls = [
     `https://exemplo.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
     `http://github.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
-    `https://github.com/outro/Muux/releases/download/v1.2.0/${name}`,
+    `https://github.com/outro/Moov/releases/download/v1.2.0/${name}`,
     `https://github.com/Felippedouglas/Moov/releases/download/v1.2.0/outro.exe`,
     "https://github.com@exemplo.com/Felippedouglas/Moov/releases/download/v1.2.0/" + name,
   ];
