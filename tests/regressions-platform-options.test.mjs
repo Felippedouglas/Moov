@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { prefVisibleOn } from "../app/settings.js";
+import { prefVisibleOn } from "../app/pages/settings/settings.js";
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("opção de mobile não aparece no PC (e vice-versa)", () => {
@@ -30,5 +30,5 @@ test("explícita bloqueada no incorporado toca pelo download direto", () => {
   assert.ok(embed.indexOf("playDirectBlob") < embed.indexOf("consecutiveErrors += 1"));
   // Pular explícitas continua desligado por padrão: só pula se o
   // usuário ligar a preferência.
-  assert.match(read("../app/settings.js"), /skipExplicit: false/);
+  assert.match(read("../app/pages/settings/settings.js"), /skipExplicit: false/);
 });
