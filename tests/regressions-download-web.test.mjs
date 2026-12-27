@@ -65,15 +65,15 @@ test("instaladores com os nomes reais da release são reconhecidos", async () =>
     size: 123,
   });
   const release = { tag_name: "v1.0.1", assets: [
-    asset("Muux-1.0.1-android.apk"),
-    asset("Muux_1.0.1_amd64.AppImage"),
-    asset("Muux_1.0.1_amd64.deb"),
-    asset("Muux_1.0.1_x64-setup.exe"),
+    asset("Moov-1.0.1-android.apk"),
+    asset("Moov_1.0.1_amd64.AppImage"),
+    asset("Moov_1.0.1_amd64.deb"),
+    asset("Moov_1.0.1_x64-setup.exe"),
   ] };
-  assert.equal(pickAsset(release, "windows")?.name, "Muux_1.0.1_x64-setup.exe");
-  assert.equal(pickAsset(release, "android")?.name, "Muux-1.0.1-android.apk");
-  assert.equal(pickAsset(release, "linux-appimage")?.name, "Muux_1.0.1_amd64.AppImage");
-  assert.equal(pickAsset(release, "linux-deb")?.name, "Muux_1.0.1_amd64.deb");
+  assert.equal(pickAsset(release, "windows")?.name, "Moov_1.0.1_x64-setup.exe");
+  assert.equal(pickAsset(release, "android")?.name, "Moov-1.0.1-android.apk");
+  assert.equal(pickAsset(release, "linux-appimage")?.name, "Moov_1.0.1_amd64.AppImage");
+  assert.equal(pickAsset(release, "linux-deb")?.name, "Moov_1.0.1_amd64.deb");
 });
 
 test("modal: outras plataformas com ícone do sistema (p.key, não p.id)", () => {

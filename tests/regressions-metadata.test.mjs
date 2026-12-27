@@ -6,7 +6,7 @@ const pkg = JSON.parse(read("../package.json"));
 
 test("desenvolvedor Muux e versão automática", async () => {
   assert.match(pkg.version, /^\d+\.\d+\.\d+$/);
-  assert.equal(pkg.author.name, "Muux");
+  assert.equal(pkg.author.name, "Moov");
   const { MUUX_VERSION } = await import("../app/version.js");
   assert.equal(MUUX_VERSION, pkg.version);
   assert.match(read("../app/sw.js"), new RegExp(`muux-${pkg.version.replaceAll(".", "\\.")}`));
