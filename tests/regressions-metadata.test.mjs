@@ -19,7 +19,7 @@ test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as 
   assert.match(app, /import/);
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /Importar/);
-  assert.doesNotMatch(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
+  assert.match(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
   assert.match(app, /download/);
   assert.doesNotMatch(app, /const downloadOption = \(label, fn\) => \["download", label, fn\]/);
   // Página do artista (seção "Top músicas") reatribuía
