@@ -37,7 +37,7 @@ test("interface usa caminhos relativos e funciona sob /Muux/", () => {
   assert.match(html, /href="manifest\.webmanifest"/);
   assert.match(html, /href="icon\.png"/);
   assert.match(html, /href="styles\.css"/);
-  assert.match(html, /src="symbol\.svg"/);
+  assert.match(html, /src="logo-moov\.png"/);
 
   const manifest = JSON.parse(read("app/manifest.webmanifest"));
   assert.equal(manifest.start_url, ".");
