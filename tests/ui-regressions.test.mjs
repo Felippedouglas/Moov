@@ -269,9 +269,9 @@ test("dados: baixada/cache local primeiro, cache LRU e economia automática", ()
   assert.doesNotMatch(app, /id="cache-limit-value"(?![-\w])/); // só o rótulo -label
   assert.doesNotMatch(app, /id="cache-limit-unit"/);
   // Livre real só com plugin nativo; na cota do navegador o
-  // rótulo é "disponível para o Muux", sem fingir livre do celular.
+  // rótulo é "disponível para o Moov", sem fingir livre do celular.
   assert.match(app, /Espaço livre no aparelho:/);
-  assert.match(app, /Espaço disponível para o Muux:/);
+  assert.match(app, /Espaço disponível para o Moov:/);
   assert.match(app, /source: "native"/);
   assert.match(app, /source: "estimate"/);
   assert.match(app, /storageInfo\(\)/);
