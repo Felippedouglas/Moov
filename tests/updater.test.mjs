@@ -33,11 +33,11 @@ function release120(assets) {
     html_url: "https://github.com/Felippedouglas/Moov/releases/tag/v1.2.0",
     published_at: "2026-12-23T12:00:00Z",
     assets: assets ?? [
-      asset("Muux-1.2.0-windows-x64.exe"),
-      asset("Muux-1.2.0-linux-x64.AppImage"),
-      asset("Muux-1.2.0-linux-x64.deb"),
-      asset("Muux-1.2.0-android.apk"),
-      asset("Muux-1.2.0-web.zip"),
+      asset("Moov-1.2.0-windows-x64.exe"),
+      asset("Moov-1.2.0-linux-x64.AppImage"),
+      asset("Moov-1.2.0-linux-x64.deb"),
+      asset("Moov-1.2.0-android.apk"),
+      asset("Moov-1.2.0-web.zip"),
       asset("SHA256SUMS.txt"),
     ],
   };
@@ -63,11 +63,11 @@ test("compareVersions: ordem semver e inválida", () => {
 test("pickAsset: artefato certo por plataforma", () => {
   const release = release120();
   const expected = {
-    windows: "Muux-1.2.0-windows-x64.exe",
-    "linux-appimage": "Muux-1.2.0-linux-x64.AppImage",
-    "linux-deb": "Muux-1.2.0-linux-x64.deb",
-    android: "Muux-1.2.0-android.apk",
-    web: "Muux-1.2.0-web.zip",
+    windows: "Moov-1.2.0-windows-x64.exe",
+    "linux-appimage": "Moov-1.2.0-linux-x64.AppImage",
+    "linux-deb": "Moov-1.2.0-linux-x64.deb",
+    android: "Moov-1.2.0-android.apk",
+    web: "Moov-1.2.0-web.zip",
   };
   for (const [platform, name] of Object.entries(expected)) {
     const picked = pickAsset(release, platform);
@@ -81,7 +81,7 @@ test("pickAsset: artefato certo por plataforma", () => {
 });
 
 test("pickAsset: rejeita host estranho, http e outro repositório", () => {
-  const name = "Muux-1.2.0-windows-x64.exe";
+  const name = "Moov-1.2.0-windows-x64.exe";
   const urls = [
     `https://exemplo.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
     `http://github.com/Felippedouglas/Moov/releases/download/v1.2.0/${name}`,
@@ -102,35 +102,35 @@ test("parseSha256Sums: formato sha256sum, maiúsculas e lixo", () => {
   const hashB = "b".repeat(64);
   const sums = parseSha256Sums(
     [
-      `${hashA}  Muux-1.2.0-windows-x64.exe`,
-      `${hashB} *./Muux-1.2.0-linux-x64.deb`,
+      `${hashA}  Moov-1.2.0-windows-x64.exe`,
+      `${hashB} *./Moov-1.2.0-linux-x64.deb`,
       "linha invalida",
       `${"c".repeat(63)}  curto.exe`,
       "",
     ].join("\n")
   );
-  assert.equal(sums.get("Muux-1.2.0-windows-x64.exe"), "a".repeat(64));
-  assert.equal(sums.get("Muux-1.2.0-linux-x64.deb"), hashB);
+  assert.equal(sums.get("Moov-1.2.0-windows-x64.exe"), "a".repeat(64));
+  assert.equal(sums.get("Moov-1.2.0-linux-x64.deb"), hashB);
   assert.equal(sums.size, 2);
   assert.equal(parseSha256Sums(null).size, 0);
 });
 
 test("isTempInstallerName: só instaladores do Muux, sem caminho", () => {
   for (const ok of [
-    "Muux-1.2.0-windows-x64.exe",
-    "Muux-1.2.0-linux-x64.AppImage",
-    "Muux-1.2.0-linux-x64.deb",
-    "Muux-1.2.0-android.apk",
-    "Muux-1.2.0-windows-x64.exe.part",
+    "Moov-1.2.0-windows-x64.exe",
+    "Moov-1.2.0-linux-x64.AppImage",
+    "Moov-1.2.0-linux-x64.deb",
+    "Moov-1.2.0-android.apk",
+    "Moov-1.2.0-windows-x64.exe.part",
   ]) {
     assert.equal(isTempInstallerName(ok), true, ok);
   }
   for (const bad of [
-    "Muux-1.2.0-web.zip",
+    "Moov-1.2.0-web.zip",
     "SHA256SUMS.txt",
     "outro-1.2.0.exe",
-    "../Muux-1.2.0-windows-x64.exe",
-    "pasta/Muux-1.2.0-windows-x64.exe",
+    "../Moov-1.2.0-windows-x64.exe",
+    "pasta/Moov-1.2.0-windows-x64.exe",
     "",
     null,
   ]) {
@@ -183,7 +183,7 @@ test("checkForUpdate: disponível traz asset, hash, notas e data", async () => {
       return {
         ok: true,
         status: 200,
-        text: async () => `${hash.toUpperCase()}  Muux-1.2.0-windows-x64.exe\n`,
+        text: async () => `${hash.toUpperCase()}  Moov-1.2.0-windows-x64.exe\n`,
       };
     }
     throw new Error(`url inesperada: ${url}`);
@@ -195,7 +195,7 @@ test("checkForUpdate: disponível traz asset, hash, notas e data", async () => {
   });
   assert.equal(result.status, "disponivel");
   assert.equal(result.version, "1.2.0");
-  assert.equal(result.asset.name, "Muux-1.2.0-windows-x64.exe");
+  assert.equal(result.asset.name, "Moov-1.2.0-windows-x64.exe");
   assert.equal(result.sha256, hash);
   assert.equal(
     result.notesUrl,
@@ -205,7 +205,7 @@ test("checkForUpdate: disponível traz asset, hash, notas e data", async () => {
 });
 
 test("checkForUpdate: disponível sem instalador da plataforma", async () => {
-  const release = release120([asset("Muux-1.2.0-web.zip")]);
+  const release = release120([asset("Moov-1.2.0-web.zip")]);
   const result = await checkForUpdate({
     currentVersion: "1.1.1",
     platform: "windows",
