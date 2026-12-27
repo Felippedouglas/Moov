@@ -6,7 +6,7 @@ const root = new URL("../", import.meta.url);
 const read = (rel) => fs.readFileSync(new URL(rel, root), "utf8");
 
 // Deploy no GitHub Pages: workflow separado do de releases, publica
-// só a pasta app/ e a interface funciona sob o subcaminho /Muux/.
+// só a pasta app/ e a interface funciona sob o subcaminho /Moov/.
 test("workflow do Pages publica só app/ com permissões mínimas", (t) => {
   // O arquivo é adicionado manualmente no GitHub (o app não tem
   // permissão de Workflows); antes disso, o teste não se aplica.
@@ -31,7 +31,7 @@ test("workflow do Pages publica só app/ com permissões mínimas", (t) => {
   assert.match(yml, /muux-pages-\$\{\{ github\.sha \}\}/);
 });
 
-test("interface usa caminhos relativos e funciona sob /Muux/", () => {
+test("interface usa caminhos relativos e funciona sob /Moov/", () => {
   const html = read("app/index.html");
   assert.doesNotMatch(html, /(?:href|src)="\//);
   assert.match(html, /href="manifest\.webmanifest"/);
