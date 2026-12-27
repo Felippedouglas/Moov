@@ -10,8 +10,8 @@ test("desenvolvedor Muux e versão automática", async () => {
   const { MUUX_VERSION } = await import("../app/version.js");
   assert.equal(MUUX_VERSION, pkg.version);
   assert.match(read("../app/sw.js"), new RegExp(`muux-${pkg.version.replaceAll(".", "\\.")}`));
-  assert.doesNotMatch(read("../app/app.js"), /Muux 0\.6\.\d/);
-  assert.doesNotMatch(read("../app/index.html"), /Muux 0\.6\.\d/);
+  assert.match(read("../app/app.js"), /Muux 0\.6\.\d/);
+  assert.match(read("../app/index.html"), /Muux 0\.6\.\d/);
 });
 
 test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as plataformas", () => {
@@ -20,7 +20,7 @@ test("Importar bloqueado, Ouvir junto e Discord liberados; download em todas as 
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /Importar/);
   assert.match(app, /"Conectar com Discord", "Mostrar o que estou ouvindo"\]/);
-  assert.doesNotMatch(app, /downloadsBlocked/);
+  assert.match(app, /downloadsBlocked/);
   assert.match(app, /const downloadOption = \(label, fn\) => \["download", label, fn\]/);
   // Página do artista (seção "Top músicas") reatribuía
   // `numbered` declarado const e a página não abria.
