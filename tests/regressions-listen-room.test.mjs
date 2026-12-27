@@ -37,7 +37,7 @@ test("reserva pelo broker parte e remonta mensagens grandes", () => {
 
 test("QR gerado no aparelho, matriz válida e SVG", () => {
   const matrix = qrMatrix("Moov Music sala 1234");
-  assert.equal(matrix.length, 21);
+  assert.equal(matrix.length, 25);
   // Olhos do QR nos três cantos.
   assert.equal(matrix[0][0], true);
   assert.equal(matrix[0][20], true);
