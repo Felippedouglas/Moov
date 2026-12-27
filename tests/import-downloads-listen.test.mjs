@@ -38,6 +38,7 @@ test("Spotify: token via sp_dc+TOTP e playlists paginadas (mock)", async () => {
         accessToken: "tok", isAnonymous: false,
         accessTokenExpirationTimestampMs: Date.now() + 3600000 } };
     }
+    if (url.includes("api-partner")) { return {status:200,data:{data:{me:{libraryV3:{items:[{item:{data:{__typename:"Playlist",uri:"spotify:playlist:p1",name:"Treino",images:{items:[{sources:[{url:"capa"}]}]},ownerV2:{data:{name:"Dono"}},attributes:[{key:"public",value:"true"}]}}}]}}}}}; }
     if (url.includes("/me/playlists")) {
       return { status: 200, data: { next: null, items: [
         { id: "p1", name: "Treino", tracks: { total: 2 }, images: [{ url: "capa" }] },
