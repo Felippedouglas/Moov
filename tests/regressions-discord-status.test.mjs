@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
-import { buildDiscordActivity } from "../app/settings.js";
+import { buildDiscordActivity } from "../app/pages/settings/settings.js";
 
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const app = read("../app/app.js");

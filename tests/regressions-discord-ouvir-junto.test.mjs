@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("botão Ouvir junto no Discord", () => {
-  assert.match(read("app/settings.js"), /label: "Ouvir junto"/);
+  assert.match(read("app/pages/settings/settings.js"), /label: "Ouvir junto"/);
   assert.match(read("app/app.js"), /ensureDiscordListenRoom/);
   assert.match(read("app/app.js"), /startListenSession\("join", sala\)/);
 });

@@ -4,7 +4,7 @@ import {
   DEFAULT_SETTINGS, SETTINGS_KEY, buildDiscordActivity,
   discordActivityEssencial, discordActivityTemExtras, loadSettings,
   normalizeSettings, renderTemplate, saveSettings,
-} from "../app/settings.js";
+} from "../app/pages/settings/settings.js";
 
 const track = {
   title: "Música de Exemplo",
