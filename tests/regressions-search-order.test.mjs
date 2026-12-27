@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { collectSections, orderSearchSections, withTopArtist } from "../app/parser.js";
+import { collectSections, orderSearchSections, withTopArtist } from "../app/shared/parser.js";
 
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 const app = read("../app/app.js");

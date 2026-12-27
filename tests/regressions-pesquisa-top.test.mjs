@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("top resultado da busca aparece", () => {
-  const parser = read("app/parser.js");
+  const parser = read("app/shared/parser.js");
   assert.match(parser, /musicCardShelfRenderer: \(item\)/);
   assert.match(parser, /Top resultados/);
 });

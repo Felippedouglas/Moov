@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("artista fica no top resultados", () => {
-  assert.match(read("app/parser.js"), /já traz o artista/);
+  assert.match(read("app/shared/parser.js"), /já traz o artista/);
 });
 test("versão atual em tudo, com notas da release", () => {
   const version = JSON.parse(read("package.json")).version;
