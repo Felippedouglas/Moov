@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { withTopArtist } from "../app/parser.js";
+import { withTopArtist } from "../app/shared/parser.js";
 const read = (rel) => fs.readFileSync(new URL(rel, import.meta.url), "utf8");
 
 test("pesquisar artista põe o artista primeiro", () => {
@@ -20,7 +20,7 @@ test("pesquisar artista põe o artista primeiro", () => {
   // Sem correspondência, nada muda.
   assert.equal(withTopArtist(sections, "xyz", artists), sections);
   // Busca "Tudo" pede também o filtro de artistas.
-  assert.match(read("../app/api.js"), /SEARCH_PARAMS\.artists/);
+  assert.match(read("../app/shared/api.js"), /SEARCH_PARAMS\.artists/);
 });
 
 test("nova pesquisa e voltar à pesquisa resetam o filtro", () => {
