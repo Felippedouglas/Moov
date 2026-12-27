@@ -36,13 +36,13 @@ test("reserva pelo broker parte e remonta mensagens grandes", () => {
 });
 
 test("QR gerado no aparelho, matriz válida e SVG", () => {
-  const matrix = qrMatrix("Moov sala 1234");
+  const matrix = qrMatrix("Moov Music sala 1234");
   assert.equal(matrix.length, 21);
   // Olhos do QR nos três cantos.
   assert.equal(matrix[0][0], true);
   assert.equal(matrix[0][20], true);
   assert.equal(matrix[20][0], true);
-  assert.match(qrSvg("Moov sala 1234"), /<svg class="listen-qr"/);
+  assert.match(qrSvg("Moov Music sala 1234"), /<svg class="listen-qr"/);
 });
 
 test("página Ouvir junto desbloqueada e recriada", () => {
@@ -50,7 +50,7 @@ test("página Ouvir junto desbloqueada e recriada", () => {
   assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /class="listen-hero"/);
   assert.match(app, /class="listen-room-code"/);
-  assert.match(app, /qrSvg\(`Moov sala \$\{listenClient\.room\}`\)/);
+  assert.match(app, /qrSvg\(`Moov Music sala \$\{listenClient\.room\}`\)/);
   assert.match(app, /data-listen-share/);
   assert.match(app, /createPeerRoom\(\)/);
   assert.match(app, /createPeerRelayGuestTransport\(roomCode\)/);
