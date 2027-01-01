@@ -1,6 +1,6 @@
 // Cache apenas da interface (arquivos do próprio Moov Music). As respostas do
 // catálogo têm cache próprio com TTL em app/cache.js (localStorage).
-const CACHE = "muux-4.0.0";
+const CACHE = "muux-4.0.1";
 const FILES = ["./", "index.html", "tv/index.html", "music/index.html", "styles.css", "colors.css", "app.js", "api.js", "parser.js", "pages/player/lyrics.js", "pages/library/library.js", "pages/library/import-link.js", "pages/player/listen-relay.js", "pages/player/listen-webrtc.js", "pages/settings/settings.js", "icons.js", "player-helpers.js", "color.js", "library.js", "cache.js", "home-feed.js", "stream.js", "settings.js", "embed.js", "import.js", "downloads.js", "listen.js", "listen-webrtc.js", "data-saver.js", "bugs.js", "version.js", "tv.js", "full-audio.js", "audio-version.js", "listen-relay.js", "listen-peer.js", "qr.js", "updater.js", "discord-rate.js", "insights.js", "canvas.js", "lyrics.js", "shared/api.js", "shared/parser.js", "shared/updater.js", "shared/backend-config.js", "shared/auth-client.js", "shared/social-client.js", "shared/backend.js", "shared/realtime.js", "shared/avatar.js", "shared/tv-list-sync.js", "shared/navigation.js", "shared/sanitizers.js", "shared/tv-modules.js", "shared/icons.js", "shared/global-ui.js", "shared/router.js", "shared/shell.js", "shared/global.css", "shared/buttons.css", "auth-art.png", "icon.png", "icon.svg", "symbol.svg", "manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

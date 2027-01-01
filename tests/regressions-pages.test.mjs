@@ -35,9 +35,9 @@ test("interface usa caminhos relativos e funciona sob /Moov/", () => {
   const html = read("app/index.html");
   assert.doesNotMatch(html, /(?:href|src)="\//);
   assert.match(html, /href="manifest\.webmanifest"/);
-  assert.match(html, /href="icon\.png"/);
+  assert.match(html, /href="data:image\/png;base64,/);
   assert.match(html, /href="styles\.css"/);
-  assert.match(html, /src="logo-moov\.png"/);
+  assert.match(html, /src="data:image\/png;base64,/);
 
   const manifest = JSON.parse(read("app/manifest.webmanifest"));
   assert.equal(manifest.start_url, ".");

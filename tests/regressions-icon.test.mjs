@@ -26,7 +26,7 @@ test("app/icon.png é cópia fiel do ícone oficial", () => {
 
 test("favicon e manifest usam o ícone oficial", () => {
   const html = read("app/index.html").toString();
-  assert.match(html, /rel="icon" href="icon\.png" type="image\/png"/);
+  assert.match(html, /rel="icon" href="data:image\/png;base64,[^"]+" type="image\/png"/);
   const manifest = JSON.parse(read("app/manifest.webmanifest").toString());
   assert.deepEqual(manifest.icons, [
     { purpose: "any", sizes: "1024x1024", src: "icon.png", type: "image/png" },
