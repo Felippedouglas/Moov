@@ -47,7 +47,7 @@ test("QR gerado no aparelho, matriz válida e SVG", () => {
 
 test("página Ouvir junto desbloqueada e recriada", () => {
   assert.doesNotMatch(app, /BLOCKED_SECTIONS = new Set\(\["listen"/);
-  assert.match(app, /\["users", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
+  assert.match(app, /\["headphones", "Ouvir junto", \(\) => \{ closeMenu\(\); openListenSheet\(\); \}/);
   assert.match(app, /class="listen-hero"/);
   assert.match(app, /class="listen-room-code"/);
   assert.match(app, /qrSvg\(`Moov Music sala \$\{listenClient\.room\}`\)/);

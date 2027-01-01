@@ -4,7 +4,7 @@ import fs from "node:fs";
 import {
   mqttConnectPacket, mqttDecode, mqttPublishPacket, mqttPublishPayload,
   roomTopic, ntfyTopic, newRoomCode,
-} from "../app/listen-relay.js";
+} from "../app/pages/player/listen-relay.js";
 import { ListenClient } from "../app/listen.js";
 import { parsePlaylistLink, parseSpotifyEmbed, spotifyEmbedUrl } from "../app/import.js";
 import {

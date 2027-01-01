@@ -84,7 +84,11 @@ test("correspondência sem artista estruturado usa álbum+duração", () => {
 test("troca vale na reprodução, salvo e baixada intactos", () => {
   // Tudo passa pelo loadCurrent: clique, tocar tudo, aleatório,
   // fila, rádio, relacionadas e busca.
-  assert.match(app, /if \(await resolveAudioVersion\(track\)\) \{/);
+  // Já pronta localmente não espera a busca da versão áudio.
+  assert.match(app, /const versionSwapped = readyLocally\s*\n?\s*\? false : await resolveAudioVersion\(track\);/);
+  assert.match(app, /if \(versionSwapped\) \{/);
+  // Troca rápida começa do zero: posição só se forçada ou mesma faixa.
+  assert.match(app, /let startPosition = forcedPosition !== null \? forcedPosition\s*\n?\s*: trackChanged \? 0 : \(store\.position \|\| 0\);/);
   assert.match(app, /lastLoadedVideoId = track\.videoId;/);
   // Pré-carga resolve a próxima; intenção só aquece o mapa.
   assert.match(app, /Próxima tipo vídeo já troca para a versão áudio na pré-carga/);

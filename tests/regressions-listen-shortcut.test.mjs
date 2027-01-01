@@ -9,7 +9,7 @@ const css = readFileSync(new URL("../app/styles.css", import.meta.url), "utf8");
 test("atalho Ouvir junto no player, ao lado de Letra/Fila", () => {
   const buttons = html.match(/data-listen-open/g) || [];
   assert.ok(buttons.length >= 2, "barra do PC e player expandido");
-  assert.match(html, /data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="users">/);
+  assert.match(html, /data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones">/);
   // Na barra do PC, depois de Letra e Fila.
   const bar = html.slice(html.indexOf('id="player-actions"'),
     html.indexOf("</footer>"));

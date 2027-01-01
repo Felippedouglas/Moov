@@ -1,7 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { icon } from "../app/icons.js";
+import vm from "node:vm";
+
+// app/icons.js é só ponte para window.MoovIcons; o desenho mora na
+// biblioteca única app/shared/icons.js (carregada como script).
+const sandbox = { window: {}, module: { exports: {} } };
+vm.runInNewContext(
+  readFileSync(new URL("../app/shared/icons.js", import.meta.url), "utf8"),
+  sandbox);
+const { icon } = sandbox.module.exports;
 
 const css = readFileSync(new URL("../app/styles.css", import.meta.url), "utf8");
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");

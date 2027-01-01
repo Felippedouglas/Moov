@@ -6,6 +6,7 @@ import vm from "node:vm";
 const read = p => readFileSync(new URL("../" + p, import.meta.url), "utf8");
 const index = read("app/index.html");
 const shellSrc = read("app/shared/shell.js");
+const iconsSrc = read("app/shared/icons.js");
 const app = read("app/app.js");
 const gcss = read("app/shared/global.css");
 const sw = read("app/sw.js");
@@ -14,6 +15,9 @@ test("index nao carrega Music nem TV direto, so a casca", () => {
   assert.doesNotMatch(index, /<script[^>]+src="app\.js"/);
   assert.doesNotMatch(index, /<script[^>]+src="tv\.js"/);
   assert.doesNotMatch(index, /tv-modules\.js/);
+  assert.match(index, /<script src="shared\/icons\.js"><\/script>/);
+  assert.ok(index.indexOf("shared/icons.js") < index.indexOf("shared/shell.js"),
+    "icones antes da casca (MoovIcons)");
   assert.match(index, /<script src="shared\/shell\.js"><\/script>/);
   assert.match(sw, /"shared\/shell\.js"/);
 });
@@ -22,7 +26,10 @@ test("index nao carrega Music nem TV direto, so a casca", () => {
    dinamicos e scripts classicos pedidos, sem baixar nada. */
 function makeEl(tag = "div") {
   const el = {
-    tagName: tag.toUpperCase(), dataset: {}, style: {}, children: [],
+    tagName: tag.toUpperCase(), dataset: {},
+    style: { setProperty(k, v) { this[k] = v; }, removeProperty(k) { delete this[k]; },
+      getPropertyValue(k) { return this[k] || ""; } },
+    children: [],
     hidden: false, innerHTML: "", textContent: "", value: "",
     offsetWidth: 176, offsetHeight: 240, className: "", id: "", title: "",
     listeners: {}, _qs: {},
@@ -34,7 +41,8 @@ function makeEl(tag = "div") {
     },
     setAttribute(k, v) { this["attr_" + k] = v; },
     getAttribute(k) { return this["attr_" + k] ?? null; },
-    removeAttribute() {},
+    removeAttribute(k) { delete this["attr_" + k]; },
+    remove() { this.hidden = true; },
     addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); },
     appendChild(child) {
       this.children.push(child);
@@ -70,8 +78,8 @@ function makeEl(tag = "div") {
   return el;
 }
 
-function runShell(pathname) {
-  const imports = [], classic = [];
+function runShell(pathname, hash = "") {
+  const imports = [], classic = [], toasts = [];
   const byId = {};
   for (const id of ["moov-tv-screen", "top-search", "top-search-input",
     "top-search-clear", "top-explore", "mobile-search", "top-user",
@@ -86,14 +94,18 @@ function runShell(pathname) {
   const store = new Map();
   const sandbox = {
     console, URL, URLSearchParams, JSON, Promise, setTimeout, clearTimeout,
+    setInterval: () => 0, clearInterval: () => {},
     queueMicrotask,
     CustomEvent: class { constructor(type, opts) { this.type = type; this.detail = opts?.detail; } },
-    location: { pathname, href: "http://localhost" + pathname, search: "", protocol: "http:" },
-    history: { replaceState() {} },
+    location: { pathname, hash, href: "http://localhost" + pathname + hash,
+      search: "", protocol: "http:", origin: "http://localhost" },
+    history: { state: null, replaceState() {}, pushState() {}, back() {}, forward() {} },
     localStorage: {
       getItem: k => store.get(k) ?? null,
       setItem: (k, v) => store.set(k, String(v)),
+      removeItem: k => store.delete(k),
     },
+    MoovUI: { toast: msg => toasts.push(String(msg)) },
     navigator: {},
     matchMedia: () => ({ matches: false }),
     innerWidth: 1280, innerHeight: 800,
@@ -103,7 +115,8 @@ function runShell(pathname) {
   };
   sandbox.window = sandbox;
   sandbox.document = {
-    readyState: "complete",
+    readyState: "complete", visibilityState: "visible", title: "",
+    contains: () => false,
     currentScript: { src: "http://localhost/shared/shell.js" },
     body,
     activeElement: null,
@@ -120,39 +133,48 @@ function runShell(pathname) {
     addEventListener() {},
   };
   vm.createContext(sandbox);
+  // Mesma ordem do index: biblioteca de icones antes da casca.
+  new vm.Script(iconsSrc).runInContext(sandbox);
   // import() dinamico vira registro: prova o que a casca pede.
   new vm.Script(shellSrc.replaceAll("import(", "__dynImport(")).runInContext(sandbox);
   const tick = () => new Promise(r => setTimeout(r, 0));
-  return { sandbox, imports, classic, switchBtns, body, tick };
+  return { sandbox, imports, classic, switchBtns, body, tick, toasts };
 }
 
-test("abrir no TV nao carrega o Music; trocar carrega uma vez so", async () => {
-  const { sandbox, imports, classic, switchBtns, tick } = runShell("/tv");
+test("TV bloqueado: abrir /tv redireciona p/ Music com Em breve", async () => {
+  const { sandbox, imports, classic, switchBtns, tick, toasts } = runShell("/tv");
   await tick(); await tick();
+  assert.equal(sandbox.MoovShell.tvEnabled(), false);
+  assert.equal(sandbox.MoovShell.current(), "music", "caiu no Music");
+  assert.ok(toasts.includes("Moov TV em breve"), "aviso Em breve");
   assert.ok(imports.some(s => s.endsWith("/shared/backend.js")), "backend global");
-  assert.ok(imports.some(s => s.endsWith("/shared/tv-modules.js")), "modulos do TV");
-  assert.ok(classic.some(s => s.endsWith("/tv.js")), "tv.js");
-  assert.ok(!imports.some(s => s.endsWith("/app.js")), "Music nao carregou");
-  assert.deepEqual({ ...sandbox.MoovShell.loaded() }, { music: false, tv: true });
+  assert.ok(imports.some(s => s.endsWith("/app.js")), "Music carregou");
+  assert.ok(!imports.some(s => s.includes("tv-modules")), "catalogo do TV nao carregou");
+  assert.ok(!classic.some(s => s.endsWith("/tv.js")), "sem tv.js");
+  assert.deepEqual({ ...sandbox.MoovShell.loaded() }, { music: true, tv: false });
 
-  switchBtns[1].click(); await tick(); await tick();
-  assert.equal(imports.filter(s => s.endsWith("/app.js")).length, 1, "Music entra na troca");
-  switchBtns[0].click(); await tick();
+  // Alternador para o TV: so o aviso, sem carregar nem trocar.
+  const before = toasts.length;
+  switchBtns[0].click(); await tick(); await tick();
+  assert.ok(toasts.length > before && toasts.at(-1) === "Moov TV em breve");
+  assert.equal(sandbox.MoovShell.current(), "music");
+  assert.ok(!classic.some(s => s.endsWith("/tv.js")), "TV segue sem carregar");
+  // Voltar ao Music nao recarrega.
   switchBtns[1].click(); await tick();
   assert.equal(imports.filter(s => s.endsWith("/app.js")).length, 1, "sem recarregar");
-  assert.equal(classic.filter(s => s.endsWith("/tv.js")).length, 1, "TV sem recarregar");
 });
 
 test("abrir no Music nao carrega o TV", async () => {
-  const { sandbox, imports, classic, tick } = runShell("/music");
+  const { sandbox, imports, classic, tick, toasts } = runShell("/music", "#/music");
   await tick(); await tick();
   assert.ok(imports.some(s => s.endsWith("/app.js")), "Music carregou");
   assert.ok(!imports.some(s => s.includes("tv-modules")), "sem modulos do TV");
   assert.ok(!classic.some(s => s.endsWith("/tv.js")), "sem tv.js");
   assert.deepEqual({ ...sandbox.MoovShell.loaded() }, { music: true, tv: false });
+  assert.ok(!toasts.includes("Moov TV em breve"), "sem aviso abrindo no Music");
 });
 
-test("miniplayer: aparece no TV tocando, arrasta, fecha sem parar, volta", async () => {
+test("miniplayer: aparece fora do Music tocando, arrasta, fechar pausa, volta", async () => {
   const { sandbox, switchBtns, body, tick } = runShell("/music");
   await tick(); await tick();
   const calls = [];
@@ -165,9 +187,11 @@ test("miniplayer: aparece no TV tocando, arrasta, fecha sem parar, volta", async
   assert.ok(!body.children.some(el => el.id === "moov-miniplayer" && !el.hidden),
     "no Music nao mostra");
 
-  switchBtns[0].click(); await tick(); await tick();
+  // Catalogo bloqueado: a tela do TV acessivel e Sobre (aboutOnly,
+  // pelo Perfil); e nela que o miniplayer aparece tocando.
+  sandbox.MoovShell.show("tv", { aboutOnly: true }); await tick(); await tick();
   const mini = body.children.find(el => el.id === "moov-miniplayer");
-  assert.ok(mini && !mini.hidden, "no TV com musica tocando mostra");
+  assert.ok(mini && !mini.hidden, "fora do Music com musica tocando mostra");
   assert.equal(mini.querySelector(".moov-mini-title").textContent, "Faixa");
   assert.equal(mini.querySelector(".moov-mini-cover").src, "https://x/c.jpg");
 
@@ -181,15 +205,18 @@ test("miniplayer: aparece no TV tocando, arrasta, fecha sem parar, volta", async
   assert.equal(mini.style.left, "200px");
   assert.equal(mini.style.top, "150px");
 
-  // Fechar so some o cartao; a musica continua (sem toggle).
+  // Fechar pausa a musica (toggle) e some o cartao.
   mini.querySelector(".moov-mini-close").click();
   assert.equal(mini.hidden, true);
-  assert.deepEqual(calls, ["prev", "toggle", "next"]);
+  assert.deepEqual(calls, ["prev", "toggle", "next", "toggle"], "fechar pausou");
+  sandbox.dispatchEvent(Object.assign(new sandbox.CustomEvent("moov-player-change"), state(false)));
+  assert.equal(mini.hidden, true, "fechado nao volta sozinho pausado");
 
-  // Voltar ao Music some; ir ao TV de novo, tocando, ele volta.
-  switchBtns[1].click(); await tick();
+  // Voltar ao Music some; sair de novo tocando, ele volta.
+  sandbox.MoovShell.show("music"); await tick();
   assert.equal(mini.hidden, true);
-  switchBtns[0].click(); await tick();
+  sandbox.dispatchEvent(Object.assign(new sandbox.CustomEvent("moov-player-change"), state(true)));
+  sandbox.MoovShell.show("tv", { aboutOnly: true }); await tick();
   assert.equal(mini.hidden, false);
 
   // Pausar pelo miniplayer mantem o cartao para continuar.

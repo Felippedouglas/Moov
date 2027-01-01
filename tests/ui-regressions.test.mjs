@@ -4,12 +4,22 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { parseSearchSuggestions } from "../app/shared/api.js";
+// parseSearchSuggestions e extraida do codigo real do api.js:
+// importar o modulo arrasta parser/stream/lyrics, que nao fazem
+// parte deste pacote parcial de testes.
+const apiSrc = readFileSync(new URL("../app/shared/api.js", import.meta.url), "utf8");
+const parseSearchSuggestions = (() => {
+  const start = apiSrc.indexOf("export function parseSearchSuggestions");
+  const end = apiSrc.indexOf("\n}\n", start);
+  assert.ok(start >= 0 && end > start);
+  return new Function(`${apiSrc.slice(start, end + 2).replace("export ", "")}
+return parseSearchSuggestions;`)();
+})();
 
 const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../app/styles.css", import.meta.url), "utf8");
 const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
-const icons = readFileSync(new URL("../app/icons.js", import.meta.url), "utf8");
+const icons = readFileSync(new URL("../app/shared/icons.js", import.meta.url), "utf8");
 
 test("play grande do artista sempre presente e ações quebram de linha", () => {
   assert.match(app, /\(tracks\?\.length \|\| isArtist\)/);
@@ -58,7 +68,7 @@ test("sem visualizer e foto do artista é a do perfil", () => {
 test("voltar do aparelho fecha a camada do topo antes de sair", () => {
   assert.match(app, /addListener\?\.\("backButton", \(\) => handleNativeBack\(\)\)/);
   assert.match(app, /function handleNativeBack\(\) \{[\s\S]*?if \(closeTopOverlay\(\)\) return;/);
-  assert.match(app, /if \(navIndex > 0\) \{ history\.back\(\); return; \}/);
+  assert.match(app, /if \(navIndex > 0 \|\| window\.MoovRouter\?\.canBack\(\)\) \{ history\.back\(\); return; \}/);
   assert.match(app, /if \(activeView !== "home"\) \{ goToView\("home"\); return; \}/);
   assert.match(app, /capApp\?\.exitApp\?\.\(\);/);
 });
@@ -78,7 +88,8 @@ test("plugin App do Capacitor entra no APK para interceptar o voltar", () => {
 });
 
 test("voltar entre abas troca de vista em vez de ficar morto", () => {
-  assert.match(app, /history\.pushState\(\{ muux: 0, depth: 0, view: name \}, ""\)/);
+  assert.match(app, /pushMusicEntry\(navStack\[0\], \{ view: name \}, replaceEntry\)/);
+  assert.match(app, /const state = \{ muux: navIndex, depth: 0, \.\.\.extra, entry: route\.entry \}/);
   assert.match(app, /ev\.state\?\.view && targetDepth === 0/);
 });
 
@@ -102,7 +113,7 @@ test("prévia de letra pura destaca a primeira linha", () => {
 });
 
 test("ícone Android é gerado no build sem falha silenciosa", () => {
-  const script = readFileSync(new URL("../scripts/android-icons.py", import.meta.url), "utf8");
+  const script = readFileSync(new URL("../scripts/android-icon-hook.mjs", import.meta.url), "utf8");
   assert.match(script, /ic_launcher_foreground\.png/);
   assert.match(script, /mipmap-anydpi-v26/);
   assert.match(script, /#E60914/);
@@ -138,6 +149,9 @@ test("Configurações: itens separados e Acessibilidade funcional", () => {
 });
 
 test("topo tem ícone user com menu flutuante; Downloads vira playlist Baixadas", () => {
+  // Titulo da aba com "-" e botao Voltar de 50px no cabecalho.
+  assert.match(app, /document\.title = track \? `\$\{track\.title\} - Moov Music` : "Moov";/);
+  assert.match(css, /\.page-head \.btn-icon-only \{ width: 50px; height: 50px; padding: 0; \}/);
   const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
   assert.match(html, /id="mobile-user"[^>]*aria-haspopup="menu"/);
   assert.match(html, /data-icon="user"/);
@@ -189,7 +203,7 @@ test("Ouvir junto: título uma vez, principal simples, avançado recolhido", () 
     assert.match(adv, new RegExp(`id="${id}"`));
   }
   assert.match(css, /\.listen-room-code \{[^}]*font-size: 56px;/);
-  assert.match(css, /\.listen-create \{ background: var\(--red\);/);
+  assert.match(css, /\.listen-create \{ background:var\(--moov-btn-primary-bg\);/);
 });
 
 test("prévia Discord e miniplayer truncam sem estourar", () => {
@@ -421,7 +435,7 @@ test("troca de faixa começa em 0:00, sem herdar posição", () => {
   assert.match(app, /Pausa da faixa anterior durante a troca não grava/);
   // só a sincronia do Ouvir junto força posição na troca.
   assert.match(app, /let startPosition = forcedPosition !== null \? forcedPosition\n    : trackChanged \? 0 : \(store\.position \|\| 0\)/);
-  assert.match(app, /Nova faixa sempre do zero/);
+  assert.match(app, /store\.position = forcedPosition \|\| 0;/);
   assert.doesNotMatch(app, /playAudioSource\(track, store\.position/);
 });
 
@@ -496,7 +510,7 @@ test("home PC: chips, tiles 2 linhas e cor do topo pelo hover", () => {
   assert.match(app, /--home-top-color.*gradientColor\(color\)\.css/);
   assert.match(css, /@property --home-top-color/);
   assert.match(css, /transition: --home-top-color 0\.45s ease/);
-  assert.match(css, /\.home-chips \.chip\.is-active \{ background: var\(--text\); color: var\(--bg\); \}/);
+  assert.match(css, /\.home-chips \.chip\.is-active \{ background:var\(--moov-btn-active-bg\); color: var\(--bg\); \}/);
   assert.match(css, /@media \(max-width: 1023px\) \{\n  \.home-chips \{ display: none; \}/);
 });
 

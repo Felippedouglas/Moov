@@ -126,7 +126,7 @@ test("Canais/Eventos: esqueleto do go() pinta e marca a rota atual", () => {
   );
   // O go() continua pintando o esqueleto com a própria rota e as
   // páginas ao vivo conferem a rota ao voltar da rede.
-  assert.match(tv, /activeGoRoute = route;\n  render\(skeleton\(\), route, push\);/);
+  assert.match(tv, /activeGoRoute = route;\n  render\(route\.name === "detail" \? detailSkeleton\(\) : skeleton\(\), route, push\);/);
   assert.match(tv, /if \(seq !== rdcPageSeq \|\| currentRoute\.name !== "channels"\) return;/);
   assert.match(tv, /if \(seq !== rdcPageSeq \|\| currentRoute\.name !== "events"\) return;/);
   // Sem embeds/player/link de assistir no caminho ao vivo.

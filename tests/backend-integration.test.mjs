@@ -170,7 +170,11 @@ test("IDs/tipos validados e links/imagens seguros", () => {
   assert.match(tv, /const validMediaType = t => \(t === "movie" \|\| t === "tv" \? t : ""\);/);
   assert.match(tv, /const validTmdbId = v =>/);
   assert.match(tv, /if \(!openKey\(type, m\?\.id\)\) return "";/);
-  assert.match(tv, /image: safeUrl\(m\.share\.image\)/);
+  // Imagem compartilhada so entra via safeUrl (na montagem e na
+  // leitura do servidor), nunca crua no src.
+  assert.match(tv, /safeUrl\(m\.share\.image\)/);
+  assert.match(tv, /image: safeUrl\(share\.imageUrl\)/);
+  assert.doesNotMatch(tv, /src="\$\{esc\(m\.share\.image\)\}"/);
   assert.match(tv, /const clean = safeUrl\(url\);/);
   assert.doesNotMatch(tv, /data-open="\$\{type\}:\$\{m\.id\}"/);
 });
@@ -285,21 +289,35 @@ test("painel do administrador global, em seções, autorizado no servidor", () =
   assert.match(ui, /aria-label", "Painel do administrador"/);
   assert.match(ui, /<h1>Painel do administrador<\/h1>/);
   assert.doesNotMatch(app + ui, /Painel de convites/);
-  // Estrutura em seções (abas) pronta para crescer: hoje só a de
-  // códigos de cadastro, sem aba vazia fingindo funcionar.
+  // Estrutura em seções (abas): Conta, Membros e Códigos de
+  // cadastro, dentro do modal grande (nao pagina completa).
   assert.match(ui, /const SECTIONS = \[/);
-  assert.match(ui, /\{ id: "codigos", label: "Códigos de cadastro", render: renderSignupCodes \}/);
-  assert.equal((ui.match(/\{ id: "[^"]+", label:/g) || []).length, 1);
+  assert.match(ui, /\{ id: "conta", label: "Conta"/);
+  assert.match(ui, /\{ id: "membros", label: "Membros"/);
+  assert.match(ui, /\{ id: "codigos", label: "Códigos de cadastro", icon: "ticket",\s*render: renderSignupCodes \}/);
+  assert.equal((ui.match(/\{ id: "[^"]+", label:/g) || []).length, 3);
+  assert.match(ui, /MoovBigModal\.mount\(page, \{\s*label: "Painel do administrador"/);
   assert.match(ui, /role="tablist"/);
   assert.match(ui, /role="tabpanel"/);
   assert.match(gcss, /\.moov-admin-tabs \[role="tab"\]\[aria-selected="true"\]/);
   // Só admin confirmado pelo servidor vê e abre o painel.
   assert.match(app, /account && window\.__moovIsAdmin/);
   assert.match(ui, /if \(!me\?\.isAdmin\) throw new Error\("forbidden"\)/);
-  assert.match(app, /MOOV_BACKEND.admin.me\(\)/);
+  // Status de admin pre-carregado pela casca (admin.me no servidor).
+  const shell = readFileSync(new URL("../app/shared/shell.js", import.meta.url), "utf8");
+  assert.match(shell, /MOOV_BACKEND\.admin\.me\(\)/);
+  assert.match(shell, /window\.__moovIsAdmin = r\?\.isAdmin === true/);
   assert.match(ui, /openAdminPanel/);
   assert.match(ui, /admin\.createInvite/);
   assert.match(ui, /admin\.revokeInvite/);
+  assert.match(ui, /admin\.listUsers/);
+  assert.match(ui, /admin\.setMembership/);
+  // Codigos com duracao de membro e usos censurados no servidor.
+  assert.match(ui, /memberDuration: String\(fd\.get\("memberDuration"\)/);
+  const signupCore = readFileSync(new URL(
+    "../backend/supabase/functions/social/lib/signup/core.js", import.meta.url), "utf8");
+  assert.match(signupCore, /maskDisplayName/);
+  assert.match(signupCore, /maskEmail/);
   assert.match(backend, /admin\.signup_invites\.create/);
   // Nenhum e-mail decide admin no cliente.
   assert.doesNotMatch(app + ui + backend, /admin@moov/);
@@ -328,7 +346,9 @@ test("modal de autenticação largo no PC, só formulário no telefone", () => {
   const panelWidth = widthOf(/\.moov-admin-page-inner\{[^}]*width:min\((\d+)px/);
   const modalWidth = widthOf(/#modal \{\s*width: min\((\d+)px/);
   assert.ok(authWidth >= 1100, `modal de login largo (${authWidth}px)`);
-  assert.ok(authWidth > panelWidth, "mais largo que a pagina do administrador");
+  // Painel agora vive no modal grande: conteudo ate 1320px,
+  // mais largo que o login (1180px) de proposito.
+  assert.ok(panelWidth > authWidth, "painel no modal grande, mais largo que o login");
   assert.ok(authWidth > modalWidth * 2, "bem mais largo que o modal comum");
   // Ilustração grande e visível à esquerda, divisor e formulário.
   assert.match(gcss, /\.moov-auth-modal \.tv-auth-grid\{display:grid;grid-template-columns:minmax\(0,1\.25fr\) 1px minmax\(340px,\.8fr\)/);
@@ -342,8 +362,8 @@ test("modal de autenticação largo no PC, só formulário no telefone", () => {
   assert.match(mobile, /#moov-auth-global \.moov-auth-modal\{width:min\(440px,100%\)/);
   assert.match(mobile, /\.moov-auth-modal \.tv-auth-grid\{grid-template-columns:1fr/);
   assert.match(mobile, /\.moov-auth-modal \.tv-auth-art,\.moov-auth-modal \.tv-auth-divider\{display:none\}/);
-  // Pagina do administrador com largura de leitura.
-  assert.equal(panelWidth, 880);
+  // Conteudo do painel dentro do modal grande.
+  assert.equal(panelWidth, 1320);
 });
 
 test("sessão cifrada em repouso e migração da v1 em texto puro", async () => {

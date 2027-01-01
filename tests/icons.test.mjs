@@ -29,6 +29,15 @@ test("biblioteca única de ícones Lucide para Music, TV e casca", () => {
   assert.ok(paths["mail-filled"].includes("M4 3h16a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H4a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z"));
   assert.ok(paths["mail-filled"].includes("M1 6.2l11 6.9 11-6.9v2.4l-11 6.9L1 8.6z"));
   assert.ok(paths["messages-square"], "ícone de grupo na biblioteca");
+  // Social no topo: nome "Social" e pessoas preenchidas
+  // ("users-filled", sólido sem traço), não envelope nem "users".
+  assert.ok(paths["users-filled"].includes('fill="currentColor"'));
+  assert.ok(paths["users-filled"].includes('stroke="none"'));
+  assert.ok(paths.headphones, "Ouvir junto usa headphones");
+  const shell = read("../app/shared/shell.js");
+  assert.match(shell, /btn\.title = "Social";/);
+  assert.match(shell, /icon\("users-filled", 20\)/);
+  assert.match(shell, /aria-label", "Abrir Social com amigos e grupos"/);
   // Nenhum outro conjunto de desenhos: quem usa, importa da biblioteca.
   assert.doesNotMatch(read("../app/tv.js"), /TV_ICON_PATHS/);
   assert.doesNotMatch(read("../app/shared/shell.js"), /const ICONS =/);

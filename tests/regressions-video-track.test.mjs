@@ -61,7 +61,7 @@ test("ranges menores com respiro, retomada do parcial", async () => {
       mimeType: "audio/webm; codecs=\"opus\"", itag: 251 }),
     fetchRange: async (url, start, end) => {
       calls += 1;
-      if (start >= 262144 && calls < 6) throw new Error("HTTP 403");
+      if (start >= 262144 && calls < 3) throw new Error("HTTP 403");
       return data.slice(start, end + 1);
     },
     sleep: async () => {},
@@ -77,13 +77,13 @@ test("ranges menores com respiro, retomada do parcial", async () => {
       resolve: async () => ({ ok: true, url: "u", contentLength: total,
         mimeType: "audio/webm", itag: 251 }),
       fetchRange: async (url, start, end) => {
-        if (start >= 131072) throw new Error("HTTP 403");
+        if (start >= 262144) throw new Error("HTTP 403");
         return data.slice(start, end + 1);
       },
       clients: ["VISIONOS"], sleep: async () => {}, paceMs: 0,
     });
   } catch (error) { partial = error.partial; }
-  assert.equal(partial.offset, 131072);
+  assert.equal(partial.offset, 262144);
   const resumed = await fetchDirectAudio({
     resolve: async () => ({ ok: true, url: "u", contentLength: total,
       mimeType: "audio/webm", itag: 251 }),

@@ -198,7 +198,7 @@ async function waitFor(fn, timeout = 5000) {
 
 test("webrtc: código de convite ida e volta + transporte simulado", async () => {
   const { encodeSignal, decodeSignal, dataChannelTransport } =
-    await import("../app/listen-webrtc.js");
+    await import("../app/pages/player/listen-webrtc.js");
   const code = encodeSignal({ type: "offer", sdp: "v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\n" });
   assert.equal(decodeSignal(code).type, "offer");
   // Par de canais simulados (sem RTC no Node): host e convidado

@@ -19,6 +19,19 @@ test("botão da biblioteca/card ativo centrado, sem subir no hover", () => {
   assert.match(css, /\.library-play \{\s*flex: none; align-self: center;/);
 });
 
+test("botões via tokens --moov-btn-* de shared/buttons.css", () => {
+  const buttons = readFileSync(new URL("../app/shared/buttons.css", import.meta.url), "utf8");
+  assert.match(buttons, /--moov-btn-primary-bg:/);
+  assert.match(buttons, /--moov-btn-bg:/);
+  assert.match(buttons, /--moov-btn-border:/);
+  // Classes antigas só referenciam token, sem fundo solto.
+  assert.match(css, /\.btn-primary \{ background:var\(--moov-btn-primary-bg\);/);
+  assert.match(css, /\.btn-ghost \{ background:var\(--moov-btn-surface-bg\);[^}]*border: 1px solid var\(--moov-btn-border\); \}/);
+  assert.match(css, /\.play-btn:hover \{ background:var\(--moov-btn-primary-bg-hover\);/);
+  const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+  assert.match(html, /shared\/buttons\.css/);
+});
+
 test("subtítulo de Baixadas sem tamanho em MB", () => {
   const paint = app.slice(app.indexOf("function paintDownloadsRows"),
     app.indexOf("refreshDownloads();", app.indexOf("function paintDownloadsRows")));

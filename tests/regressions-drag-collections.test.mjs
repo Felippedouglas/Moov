@@ -90,7 +90,9 @@ test("reprodução por ranges/MSE, sem URL direta como rota principal", () => {
   // Range aberto no <audio> dá 403 em qualquer cliente (provado
   // ): toca baixando ranges de 256 KiB via MediaSource.
   assert.match(app, /async function playRangeStreaming/);
-  assert.match(app, /via: "direto-mse"/);
+  // Teto do direto aprendido na sessão: toca pelo HLS em streaming.
+  assert.match(app, /const viaHls = directCapActive\(\);/);
+  assert.match(app, /via: viaHls \? "hls-mse" : "direto-mse"/);
   assert.match(full, /onChunk/);
   const load = app.slice(app.indexOf("async function loadCurrent"));
   assert.ok(load.indexOf("playRangeStreaming") < load.indexOf("api.fetchStreamUrl(track.videoId"),

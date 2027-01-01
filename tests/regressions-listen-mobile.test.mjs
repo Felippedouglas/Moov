@@ -12,14 +12,14 @@ test("Ouvir junto só ícone no mini player mobile, antes do + e do play", () =>
   assert.ok(listen > -1, "botão no mini player");
   assert.ok(listen < actions.indexOf('id="mini-add-playlist"'));
   assert.ok(listen < actions.indexOf("play-btn-mini"));
-  assert.match(actions, /class="icon-btn listen-open-btn mini-listen-btn" data-listen-open aria-label="Ouvir junto"[^>]*><span data-icon="users"><\/span><span class="listen-dot" hidden>/);
+  assert.match(actions, /class="icon-btn listen-open-btn mini-listen-btn" data-listen-open aria-label="Ouvir junto"[^>]*><span data-icon="headphones"><\/span><span class="listen-dot" hidden>/);
   // Só mobile: some no PC, onde já existe o botão da barra.
   assert.match(css, /@media \(min-width: 1024px\) \{ \.mini-listen-btn \{ display: none; \} \}/);
 });
 
 test("Ouvir junto só ícone no player expandido mobile", () => {
   const row = html.slice(html.indexOf("expanded-queue-row"), html.indexOf('id="player-side"'));
-  assert.match(row, /class="icon-btn listen-open-btn expanded-listen-btn" data-listen-open aria-label="Ouvir junto"[^>]*><span data-icon="users"><\/span><span class="listen-dot" hidden>/);
+  assert.match(row, /class="icon-btn listen-open-btn expanded-listen-btn" data-listen-open aria-label="Ouvir junto"[^>]*><span data-icon="headphones"><\/span><span class="listen-dot" hidden>/);
   assert.ok(row.indexOf("expanded-listen-btn") < row.indexOf("expanded-queue-btn"));
   // A linha só existe no mobile (display none fora da media query).
   assert.match(css, /\.expanded-queue-row \{ display: none; \}/);

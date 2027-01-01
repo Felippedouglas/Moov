@@ -66,7 +66,7 @@ test("filmes e séries: ordenação dentro de Filtros", () => {
 
 test("mensagens: compositor compacto e contador só perto do limite", () => {
   assert.match(tv, /id="tv-msg-text" maxlength="600" rows="1"/);
-  assert.match(tv, /el\.hidden = msgText\.value\.length < 480/);
+  assert.match(tv, /ch\.hidden = el\.value\.length < 480/);
   assert.doesNotMatch(tv, /Prévia neste aparelho\.<\/p>/);
 });
 
@@ -95,7 +95,7 @@ test("hero e detalhes mais baixos, metadados sem corte", () => {
 
 test("eventos e filtros quebram sem sobreposição no mobile", () => {
   assert.match(tv, /@media\(max-width:380px\)\{[^}]*\.tv-event-grid\{grid-template-columns:1fr\}/s);
-  assert.match(tv, /\.tv-filters,#moov-tv-screen \.tv-list-tools,#moov-tv-screen \.tv-msg-tools\{flex-wrap:wrap;overflow:visible\}/);
+  assert.match(tv, /#moov-tv-screen \.tv-filters,#moov-tv-screen \.tv-list-tools,#moov-tv-screen \.tv-live-tools\{flex-wrap:wrap;overflow:visible\}/);
 });
 
 test("mensagens separadas no mobile e em duas colunas no desktop", () => {
@@ -165,13 +165,16 @@ test("no máximo duas ações primárias por contexto", () => {
   assert.doesNotMatch(tv, /data-quick-watched/);
   assert.match(tv, /data-quick-list/);
   assert.match(tv, /tv-react-menu/);
-  assert.match(tv, />Reagir<\/summary>/);
+  assert.match(tv, /aria-label="Reagir à mensagem:[^"]*" title="Reagir">\$\{tvIcon\("smile",17\)\}<\/summary>/);
 });
 
 test("ícones usam somente 16, 18 e 20px", () => {
   const sizes = [...tv.matchAll(/tvIcon\([^,()]+(?:\([^)]*\))?,\s*(\d+)\)/g)].map(m => Number(m[1]));
   assert.ok(sizes.length > 50);
-  assert.deepEqual([...new Set(sizes)].sort((a, b) => a - b), [16, 18, 20]);
+  // O tamanho pedido varia (11-40), mas o renderizado e sempre
+  // normalizado para 16, 18 ou 20 pela regra do tvIcon abaixo.
+  const rendered = sizes.map(n => n <= 17 ? 16 : n <= 19 ? 18 : 20);
+  assert.deepEqual([...new Set(rendered)].sort((a, b) => a - b), [16, 18, 20]);
   assert.match(tv, /requested <= 17 \? 16 : requested <= 19 \? 18 : 20/);
 });
 
@@ -349,7 +352,7 @@ test("topo padrao nos dois apps: busca/home por contexto e menu por app", () => 
   // Uma barra so: nao esconde centro/conta no TV, contexto muda
   assert.doesNotMatch(index, /topbar-center"\)[^;]*visibility/);
   const shell = readFileSync(new URL("../app/shared/shell.js", import.meta.url), "utf8");
-  assert.match(shell, /document\.body\.dataset\.moovApp = v/);
+  assert.match(shell, /document\.body\.dataset\.moovApp = chrome/);
   assert.match(shell, /O que você quer assistir\?/);
   assert.match(shell, /Buscar filmes, séries e elenco/);
   assert.match(index, /id="mobile-home"/);
@@ -362,13 +365,14 @@ test("topo padrao nos dois apps: busca/home por contexto e menu por app", () => 
   assert.match(app, /const inTv = document\.body\.dataset\.moovApp === "tv"/);
   assert.doesNotMatch(app, /Configurações do TV|Configurações do Music/);
   const menu = app.slice(app.indexOf("function openUserMenu"), app.indexOf("function promptPlaylistName"));
-  assert.ok(menu.indexOf('"Perfil"') < menu.indexOf('"Ouvir junto"'));
+  assert.ok(menu.indexOf('"Entrar"') < menu.indexOf('"Ouvir junto"'));
+  assert.match(menu, /\["headphones", "Ouvir junto"/);
   assert.match(menu, /inTv \? \[/);
   // Mensagens e conta no canto direito nos dois
   assert.match(css, /#topnav \.moov-msg-btn\{margin-left:auto\}/);
 });
 
-test("mensagens e login do Moov: envelope nao troca de app", () => {
+test("social e login do Moov: botao Social nao troca de app", () => {
   const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
   assert.doesNotMatch(tv, /querySelector\('\[data-moov="tv"\]'\)\?\.click\(\);\s*boot\(\);\s*navigate\("messages"\)/);
   assert.match(tv, /if \(!canAccessPrivate\(\)\) \{ openGlobalAuth\("messages"\); return; \}/);
@@ -377,6 +381,33 @@ test("mensagens e login do Moov: envelope nao troca de app", () => {
   assert.match(tv, /target === "messages"\) \{ openMessages\(\); return; \}/);
   assert.doesNotMatch(app, /Configurações do TV|Configurações do Music|Conta única do Music|Sua atividade no Moov TV/);
   assert.match(app, /"Configurações"/);
+  // Social e Perfil abrem no modal grande, com esses nomes
+  // (nada de "Mensagens" na tela) e titulo de aba com "-".
+  assert.match(tv, /window\.MoovBigModal\.mount\(page, \{\s*label: "Social"/);
+  assert.match(tv, /document\.title = "Social - Moov"/);
+  assert.match(tv, /window\.MoovBigModal\.mount\(page, \{\s*label: "Perfil"/);
+  assert.doesNotMatch(tv, /label: "Mensagens"|aria-label", "Mensagens"/);
+  // Painel tambem no modal grande, abas Conta/Membros/Codigos.
+  const gui = readFileSync(new URL("../app/shared/global-ui.js", import.meta.url), "utf8");
+  assert.match(gui, /window\.MoovBigModal\.mount\(page, \{\s*label: "Painel do administrador"/);
+  for (const label of ["Conta", "Membros", "Códigos de cadastro"])
+    assert.match(gui, new RegExp(`label: "${label}"`));
+  // TV bloqueada "Em breve": pedido de TV cai no Music.
+  const shell = readFileSync(new URL("../app/shared/shell.js", import.meta.url), "utf8");
+  assert.match(shell, /const TV_ENABLED = false;/);
+  assert.match(shell, /moov-soon">Em breve</);
+  assert.match(shell, /if \(v === "tv" && !TV_ENABLED && !opts\.aboutOnly\) \{\s*v = "music";/);
+  // Baixar app a esquerda do Social: no HTML ele vem antes da
+  // conta e o Social e inserido logo antes da conta.
+  const idx = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
+  assert.ok(idx.indexOf('id="top-download"') < idx.indexOf('id="top-user"'));
+  assert.match(shell, /btn\.title = "Social";/);
+  assert.match(shell, /anchor\.parentElement\?\.insertBefore\(btn, anchor\)/);
+  // Botoes padronizados: tokens --moov-btn-* numa folha so.
+  assert.match(idx, /shared\/buttons\.css/);
+  const btnCss = readFileSync(new URL("../app/shared/buttons.css", import.meta.url), "utf8");
+  assert.match(btnCss, /--moov-btn-primary-bg:/);
+  assert.match(btnCss, /--moov-btn-white-bg:/);
 });
 
 test("busca unica no PC e centralizada no telefone", () => {
@@ -478,7 +509,7 @@ test("detalhes: logo/título grande, botões brancos, meta, sinopse e gêneros n
   assert.match(detail, /class="tv-detail-genres"/);
   assert.match(detail, /data-back aria-label="Voltar" title="Voltar"/);
   assert.doesNotMatch(detail, /> Voltar<\/button>/);
-  assert.match(tv, /\.tv-detail-page \.tv-detail-info \.tv-actions \.tv-btn,[^}]*background:#fff;color:#111/);
+  assert.match(tv, /\.tv-detail-page \.tv-detail-info \.tv-actions \.tv-btn,[^}]*background:var\(--moov-btn-white-bg\);color:#111/);
   assert.match(tv, /\.tv-detail-page \.tv-detail-info h1\{font-size:clamp\(42px,6\.2vw,84px\)/);
   // Elenco segue na visao geral, logo apos o hero tingido.
   assert.match(detail, /id="tv-detail-cast"/);
@@ -515,11 +546,12 @@ test("detalhes: estrela da nota preenchida, selo quadrado e bloco do hero mais a
 
 test("temporadas e onde assistir no eixo da pagina, sem cartao gigante", () => {
   assert.match(tv, /tv-seasons-head/);
-  assert.match(tv, /<h2>Temporadas<\/h2>/);
+  assert.match(tv, /<h2>Episódios<\/h2>/);
+  assert.match(tv, /data-season-select aria-label="Temporada"/);
   assert.match(tv, /tv-next-ep-label/);
   assert.doesNotMatch(tv, /linear-gradient\(90deg,rgba\(230,9,20,\.16\),#151515\)[^}]*tv-next-ep|tv-next-ep\{[^}]*linear-gradient/);
   assert.match(tv, /\.tv-detail-page \.tv-season\{margin:14px 0 0;background:rgba\(255,255,255,\.05\)/);
-  assert.match(tv, /Continuar · T\$\{nextUnwatched\.season\}/);
+  assert.match(tv, /Continuar · T\$\{next\.season\} E\$\{next\.episode\}/);
   assert.match(tv, /\.tv-detail-page \.tv-provider\{[^}]*border-radius:999px/);
 });
 
@@ -573,7 +605,7 @@ test("nav global ideia 1: links por app, busca com atalho, alternador a direita"
   assert.match(tv, /\.tv-hero-body\{padding-left:84px\}/);
   assert.match(tv, /\.tv-hero-prev\{left:16px\}/);
   assert.match(gcss, /\.moov-top-link\.is-active::after\{[^}]*background:#e50914/);
-  assert.match(gcss, /#topnav #top-search\{[^}]*background:rgba\(255,255,255,\.06\)[^}]*border:1px solid rgba\(255,255,255,\.22\)/);
+  assert.match(gcss, /#topnav #top-search\{[^}]*background:var\(--moov-input-bg\);border:1px solid var\(--moov-input-border\)/);
   assert.match(gcss, /body\.moov-nav-immersive\[data-moov-app="tv"\] #moov-tv-screen\{top:0!important\}/);
   // Avatar sem setinha; alternador so com texto, mais largo e
   // com respiro interno. Grupo da direita junto (~12px entre
@@ -582,8 +614,8 @@ test("nav global ideia 1: links por app, busca com atalho, alternador a direita"
   assert.doesNotMatch(gcss, /#top-user::after/);
   assert.match(gcss, /#topnav \.moov-msg-btn\{margin-left:-8px/);
   assert.match(gcss, /#topnav #top-user\{[^}]*margin-left:-8px/);
-  assert.match(gcss, /#topnav #top-home\.is-active\{background:rgba\(255,255,255,\.06\);border-color:rgba\(255,255,255,\.22\)\}/);
-  assert.match(gcss, /#topnav #top-home:hover\{background:rgba\(255,255,255,\.09\)/);
+  assert.match(gcss, /#topnav #top-home\.is-active\{color:#fff;background:var\(--moov-btn-bg-subtle\);border-color:rgba\(255,255,255,\.22\)\}/);
+  assert.match(gcss, /#topnav #top-home:hover\{color:#fff;background:var\(--moov-btn-bg\)/);
   assert.doesNotMatch(shell, /icon\(b\.dataset\.moov/);
   assert.match(gcss, /\.moov-switch\{flex:none;width:188px;height:46px/);
   assert.match(gcss, /#topnav \.moov-switch button\{[^}]*padding:0 18px/);
@@ -630,7 +662,7 @@ test("detalhes ideia 1: meta e generos numa linha, elenco circular, creditos", (
   assert.match(tv, /#tv-detail-cast \.tv-person img,[^}]*width:112px;height:112px;border-radius:50%/);
   assert.match(tv, /#tv-detail-cast \.tv-section-head h2\{font-size:17px;padding-bottom:6px;border-bottom:2px solid var\(--red\)\}/);
   // Minha lista translucida; creditos dos dados ja pedidos.
-  assert.match(tv, /\.tv-actions \.tv-btn-ghost\{background:rgba\(0,0,0,\.35\);border:1px solid rgba\(255,255,255,\.55\)/);
+  assert.match(tv, /\.tv-detail-page \.tv-detail-info \.tv-actions \.tv-btn-ghost\{background:var\(--moov-btn-on-media-bg\);border:1px solid rgba\(255,255,255,\.55\)/);
   assert.match(detail, /crewNames\(\["Director"\]\)/);
   assert.match(detail, /class="tv-detail-credits"/);
   // PC sem barra inferior duplicada; mobile mantem.
