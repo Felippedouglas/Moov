@@ -30,7 +30,7 @@
     "tauri": "tauri",
     "test": "node --test \"tests/*.test.mjs\""
   },
-  "version": "3.89.0",
+  "version": "4.0.0",
   "homepage": "https://github.com/Felippedouglas/Moov",
   "repository": {
     "type": "git",

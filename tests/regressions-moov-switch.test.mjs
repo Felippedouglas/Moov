@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 const read = (rel) => readFileSync(new URL(`../${rel}`, import.meta.url), "utf8");
 test("seletor moov", () => {
   assert.match(read("app/index.html"), /data-moov="tv"/);
-  assert.match(read("app/index.html"), /moov-last/);
+  assert.match(read("app/shared/shell.js"), /moov-last/);
 });
 test("versão atual em tudo, com notas da release", () => {
   const version = JSON.parse(read("package.json")).version;

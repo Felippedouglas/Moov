@@ -1,2 +1,2 @@
 // Gerado por scripts/sync-version.mjs a partir do package.json. Não editar.
-export const MUUX_VERSION = "3.89.0";
+export const MUUX_VERSION = "4.0.0";

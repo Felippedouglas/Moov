@@ -37,8 +37,8 @@ import { defaultListenTransport, newRoomCode } from "./pages/player/listen-relay
 import { createPeerRoom, createPeerHostForCode, createPeerGuestTransport, createPeerRelayGuestTransport, normalizeDigits } from "./listen-peer.js";
 import { qrSvg } from "./qr.js";
 import {
-  INVIDIOUS_HOSTS, fetchDirectAudio, fetchFullAudio, fetchHlsAudio,
-  invidiousLocalUrl,
+  INVIDIOUS_HOSTS, directCapActive, fetchDirectAudio, fetchFullAudio,
+  fetchHlsAudio, invidiousLocalUrl,
 } from "./full-audio.js";
 import { TTL, cachedFetch, createPersistentCache } from "./cache.js";
 import {
@@ -97,6 +97,10 @@ window.addEventListener("unhandledrejection", (ev) => {
 });
 
 const $ = (sel, root = document) => root.querySelector(sel);
+// TV carrega preguiçoso pela casca: ações globais que moram nele
+// (perfil, login, rotas) pedem o código sob demanda, sem abrir o
+// catálogo enquanto a tela do TV estiver oculta.
+const ensureTv = () => window.MoovShell?.ensureApp?.("tv") ?? Promise.resolve();
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const view = $("#view");
 const main = $("#main");
@@ -482,14 +486,9 @@ const imgFallbackAttrs = (candidates) => {
 };
 
 let toastTimer;
-function toast(message) {
-  const el = $("#toast");
-  if (!el) return; // aviso é cosmético: nunca trava a reprodução
-  el.textContent = message;
-  el.classList.add("is-show");
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove("is-show"), 2600);
-}
+let activityTimer;
+function showActivity(html, keep=false){const el=$("#activity-panel");if(!el)return;el.innerHTML=html;el.hidden=false;clearTimeout(activityTimer);if(!keep)activityTimer=setTimeout(()=>{el.hidden=true},8000);}
+function toast(message) { window.MoovUI?.toast?.(message); }
 
 // Registro de itens referenciados pelos templates por índice
 // (data-idx/data-drag-idx). Os índices são estáveis e nunca reusados:
@@ -1037,28 +1036,107 @@ const trackData = (videoId, opts = {}) => cachedFetch(
 
 const currentEntry = () => navStack[navIndex];
 
+/* Rotas no hash (shared/router.js): cada tela do Music vira uma
+   entrada do historico unico do Moov, com URL propria. */
+const slimEntry = (entry) => {
+  if (!entry) return { kind: "view", name: "home" };
+  const item = entry.item ? {
+    type: entry.item.type, title: entry.item.title, browseId: entry.item.browseId,
+    videoId: entry.item.videoId, thumbnail: entry.item.thumbnail,
+    artists: entry.item.artists,
+  } : undefined;
+  return { kind: entry.kind, name: entry.name, query: entry.query,
+    browseId: entry.browseId, params: entry.params,
+    playlistId: entry.playlistId, item };
+};
+const musicRoute = (entry, section) => ({
+  app: "music", entry: slimEntry(entry),
+  settingsSection: section || (entry?.name === "settings" ? settingsSection : undefined),
+});
+const pushMusicEntry = (entry, extra = {}, replace = false) => {
+  const route = musicRoute(entry, extra.settings);
+  const state = { muux: navIndex, depth: 0, ...extra, entry: route.entry };
+  if (window.MoovRouter) {
+    if (replace) window.MoovRouter.replace(route, state);
+    else window.MoovRouter.push(route, state);
+  } else if (replace) history.replaceState(state, "");
+  else history.pushState(state, "");
+};
+
 // Camadas sobre a página (player expandido, painel, menu, modal) entram
 // no histórico: o botão voltar do aparelho/navegador fecha a camada do
 // topo em vez de sair da página. Fechar pela interface consome a entrada
 // (replaceState), sem corrida com a navegação seguinte.
 let overlayStack = [];
 let applyingOverlayPop = false;
+/* Camada aberta sobre página global (Mensagens/Perfil): a entrada
+   do histórico preserva a rota da página global. Gravar a tela do
+   Music de baixo trocava o hash para a home e acendia o ícone
+   home só de abrir o menu da conta, sem navegar. */
+function pushOverlayEntry(extra, replace = false) {
+  const route = window.MoovRouter?.parse(location.hash);
+  if (window.MoovGlobalPage?.current?.() && route?.app === "tv" &&
+      (route.name === "messages" || route.name === "profile")) {
+    if (replace) window.MoovRouter.replace(route, extra);
+    else window.MoovRouter.push(route, extra);
+    return;
+  }
+  pushMusicEntry(currentEntry(),
+    { ...extra, view: navIndex === 0 ? activeView : undefined }, replace);
+}
+/* Camada aberta sobre página global (Mensagens, Perfil,
+   Painel): NÃO empilha entrada — só marca a atual. Empilhar
+   deixava uma entrada fantasma duplicada a cada abertura
+   fechada pela interface, e fechar o modal grande depois
+   consumia um fantasma por clique (2–3 cliques). Voltar
+   fecha só a camada e retorna à mesma entrada
+   (MoovHistoryLayers); fechar pela interface apaga a marca. */
+const globalOverlayNames = new Set();
+let overlayReturnPending = false;
 function pushOverlay(name) {
   if (applyingOverlayPop || overlayStack.at(-1) === name) return;
   overlayStack.push(name);
-  history.pushState({ muux: navIndex, overlay: name, depth: overlayStack.length }, "");
+  if (window.MoovGlobalPage?.current?.()) {
+    globalOverlayNames.add(name);
+    window.MoovHistoryLayers?.mark(
+      { overlay: name, depth: overlayStack.length });
+    return;
+  }
+  pushOverlayEntry({ overlay: name, depth: overlayStack.length });
 }
 function consumeOverlay(name) {
   if (applyingOverlayPop) return;
   const idx = overlayStack.lastIndexOf(name);
   if (idx === -1) return;
   overlayStack = overlayStack.slice(0, idx);
+  const wasGlobal = globalOverlayNames.delete(name);
   if (history.state?.overlay === name) {
-    history.replaceState(
-      { muux: navIndex, overlay: overlayStack.at(-1) || null, depth: overlayStack.length,
-        view: navIndex === 0 ? activeView : undefined }, "");
+    if (wasGlobal) {
+      window.MoovHistoryLayers?.mark(
+        { overlay: overlayStack.at(-1) || null, depth: overlayStack.length });
+    } else {
+      pushOverlayEntry(
+        { overlay: overlayStack.at(-1) || null, depth: overlayStack.length }, true);
+    }
   }
 }
+window.MoovHistoryLayers?.onBack(() => {
+  const name = overlayStack.at(-1);
+  if (!name || !globalOverlayNames.has(name)) return false;
+  overlayStack.pop();
+  globalOverlayNames.delete(name);
+  closeOverlayActual(name);
+  overlayReturnPending = true;
+  history.forward();
+  return true;
+}, 10);
+window.MoovHistoryLayers?.onReturn(() => {
+  if (!overlayReturnPending) return false;
+  overlayReturnPending = false;
+  window.MoovHistoryLayers.mark(
+    { overlay: overlayStack.at(-1) || null, depth: overlayStack.length });
+  return true;
+});
 function closeOverlayActual(name) {
   applyingOverlayPop = true;
   try {
@@ -1070,19 +1148,42 @@ function closeOverlayActual(name) {
   } finally { applyingOverlayPop = false; }
 }
 function closeAllOverlays() {
-  while (overlayStack.length) closeOverlayActual(overlayStack.pop());
+  while (overlayStack.length) {
+    const name = overlayStack.pop();
+    globalOverlayNames.delete(name);
+    closeOverlayActual(name);
+  }
+}
+
+/* Navegar no Music com pagina global aberta (Mensagens, Perfil
+   ou Painel do administrador, montadas sobre o app) fecha a
+   pagina e mostra o destino — antes a vista trocava por baixo
+   e a pagina continuava cobrindo a tela (home "nao abria").
+   Mensagens/Perfil tem entrada propria no historico: o destino
+   substitui essa entrada, para o voltar nao reabrir a pagina. */
+function closeGlobalPageForNav() {
+  if (!window.MoovGlobalPage?.current?.()) return false;
+  const route = window.MoovRouter?.parse(location.hash);
+  window.MoovGlobalPage.close();
+  return route?.app === "tv" &&
+    (route.name === "messages" || route.name === "profile");
 }
 
 function navigate(entry, { replace = false } = {}) {
+  /* replace e correcao interna (ex.: biblioteca vira home no PC
+     ao redimensionar): nao fecha a pagina global nem mexe na
+     entrada dela no historico. */
+  const globalOpen = Boolean(window.MoovGlobalPage?.current?.());
+  const replaceEntry = replace ? false : closeGlobalPageForNav();
   closeAllOverlays();
   if (replace) {
     navStack[navIndex] = entry;
-    history.replaceState({ muux: navIndex, depth: 0 }, "");
+    if (!globalOpen) pushMusicEntry(entry, {}, true);
   } else {
     navStack = navStack.slice(0, navIndex + 1);
     navStack.push(entry);
     navIndex = navStack.length - 1;
-    history.pushState({ muux: navIndex, depth: 0 }, "");
+    pushMusicEntry(entry, {}, replaceEntry);
   }
   renderEntry(entry);
 }
@@ -1108,14 +1209,15 @@ function openExplore() {
   syncSearchFields();
   goToView("search");
 }
-function goToView(name) {
+function goToView(name, extra = {}) {
   if (name === "library" && isDesktopLayout()) name = "home";
   if (name === "search" && activeView !== "search") searchFilter = null;
+  const replaceEntry = closeGlobalPageForNav();
   closeAllOverlays();
   activeView = name;
-  navStack = [{ kind: "view", name }];
+  navStack = [{ kind: "view", name, ...extra }];
   navIndex = 0;
-  history.pushState({ muux: 0, depth: 0, view: name }, "");
+  pushMusicEntry(navStack[0], { view: name }, replaceEntry);
   renderEntry(currentEntry());
 globalThis.muuxDesktop?.updateCleanup?.().catch?.(() => {});
 if (settings.prefs.checkUpdatesOnOpen) {
@@ -1124,7 +1226,7 @@ if (settings.prefs.checkUpdatesOnOpen) {
 }
 
 function goBack() {
-  if (overlayStack.length || navIndex > 0) history.back();
+  if (overlayStack.length || navIndex > 0 || window.MoovRouter?.canBack()) history.back();
   else goToView("home");
 }
 
@@ -1134,10 +1236,15 @@ function goBack() {
 function closeTopOverlay() {
   const name = overlayStack.pop();
   if (!name) return false;
+  const wasGlobal = globalOverlayNames.delete(name);
   closeOverlayActual(name);
-  history.replaceState(
-    { muux: navIndex, overlay: overlayStack.at(-1) || null, depth: overlayStack.length,
-        view: navIndex === 0 ? activeView : undefined }, "");
+  if (wasGlobal) {
+    window.MoovHistoryLayers?.mark(
+      { overlay: overlayStack.at(-1) || null, depth: overlayStack.length });
+  } else {
+    pushOverlayEntry(
+      { overlay: overlayStack.at(-1) || null, depth: overlayStack.length }, true);
+  }
   return true;
 }
 
@@ -1151,7 +1258,7 @@ function handleNativeBack() {
   if (videoFullscreen) { exitVideoFullscreen(); return; }
   if (closeTopOverlay()) return;
   if (activeView === "settings" && settingsSection !== "main") { history.back(); return; }
-  if (navIndex > 0) { history.back(); return; }
+  if (navIndex > 0 || window.MoovRouter?.canBack()) { history.back(); return; }
   if (activeView !== "home") { goToView("home"); return; }
   const capApp = globalThis.Capacitor?.Plugins?.App;
   capApp?.exitApp?.();
@@ -1182,7 +1289,7 @@ desktopLayoutQuery.addEventListener?.("change", (ev) => {
   }
 });
 
-window.addEventListener("popstate", (ev) => {
+function handleMusicPop(ev) {
   if (typeof ev.state?.settings === "string" && activeView === "settings") {
     renderSettingsPage(ev.state.settings); return;
   }
@@ -1232,14 +1339,29 @@ window.addEventListener("popstate", (ev) => {
     navIndex = 0;
     activeView = "home";
     renderEntry(currentEntry());
+  } else if (ev.state?.entry && targetDepth === 0) {
+    // Entrada de outra pilha (ex.: voltou do TV): a rota guardada
+    // no estado reconstrói a tela, sem depender da pilha local.
+    applyMusicEntry(ev.state.entry, ev.state);
   } else if (typeof idx !== "number" && navIndex > 0 && targetDepth === 0) {
     navIndex -= 1;
     renderEntry(navStack[navIndex]);
   }
-});
+}
+function applyMusicEntry(entry, state = {}) {
+  closeAllOverlays();
+  navStack = [entry];
+  navIndex = 0;
+  if (entry.kind === "view") {
+    activeView = entry.name;
+    if (entry.name === "search") { searchQuery = entry.query || ""; searchDraft = searchQuery; syncSearchFields(); }
+    if (entry.name === "settings") settingsSection = state.settingsSection || state.settings || "main";
+  }
+  renderEntry(entry);
+}
 
 function syncNavUi() {
-  $$("[data-view]").forEach((b) => {
+  $$("[data-view]:not(#top-home)").forEach((b) => {
     const active = b.dataset.view === activeView;
     b.classList.toggle("is-active", active);
     if (active) b.setAttribute("aria-current", "page");
@@ -2131,8 +2253,10 @@ function submitSearch(raw) {
   document.activeElement?.blur?.();
   syncSearchFields();
   if (currentEntry().kind !== "view" || activeView !== "search") {
-    goToView("search");
+    goToView("search", { query });
   } else {
+    const replaceEntry = closeGlobalPageForNav();
+    pushMusicEntry({ kind: "view", name: "search", query }, { view: "search" }, replaceEntry);
     renderSearch();
   }
 }
@@ -2173,14 +2297,24 @@ function clearSearch() {
 function wireSearchField({ form, input, clear, box }) {
   if (!form || !input) return;
   let suggestTimer = null;
+  const inTvTop = () => form.id === "top-search" &&
+    document.body.dataset.moovApp === "tv";
   form.addEventListener("submit", (ev) => {
     ev.preventDefault();
+    if (inTvTop()) {
+      hideSuggestions();
+      document.activeElement?.blur?.();
+      ensureTv().then(() => window.MoovTv?.search?.(input.value)).catch(() => {});
+      return;
+    }
     submitSearch(input.value);
   });
   input.addEventListener("focus", () => {
+    if (inTvTop()) return;
     if (input.value) loadSuggestions(input.value, box);
   });
   input.addEventListener("input", () => {
+    if (inTvTop()) { if (box) box.hidden = true; if (clear) clear.hidden = !input.value; return; }
     searchDraft = input.value;
     syncSearchFields();
     clearTimeout(suggestTimer);
@@ -2199,6 +2333,7 @@ function wireSearchField({ form, input, clear, box }) {
     } else { hideSuggestions(); input.blur(); }
   });
   clear?.addEventListener("click", () => {
+    if (inTvTop()) { input.value = ""; clear.hidden = true; input.focus({ preventScroll: true }); return; }
     const wasSearch = activeView === "search";
     clearSearch();
     if (!wasSearch) input.focus({ preventScroll: true });
@@ -3851,12 +3986,11 @@ async function importRun() {
       },
       onProgress: ({ playlist, done, total, matched, missing }) => {
         bugError("importar", `progresso ${playlist?.name}: ${done}/${total} encontradas ${matched} faltando ${missing}`, new Error("registro"));
-        if (progress) progress.innerHTML =
-          importProgressHtml(playlist, done, total, matched, missing);
+        if (progress) progress.innerHTML = importProgressHtml(playlist, done, total, matched, missing); showActivity(importProgressHtml(playlist, done, total, matched, missing), true);
       },
     });
     if (progress) progress.innerHTML = "";
-    reportBox.innerHTML = report.map(importResultHtml).join("");
+    reportBox.innerHTML = report.map(importResultHtml).join(""); showActivity(`<strong>Importação concluída</strong>` + report.map(importResultHtml).join(""));
     toast("Playlists importadas para a biblioteca.");
   } catch (error) {
     bugError("importar", "importação de playlists interrompida", error);
@@ -4120,19 +4254,66 @@ async function fetchAudioUrl(url, client = "") {
 // Resgate HLS: variante de áudio do manifesto do
 // VISIONOS, segmentos com ratebypass — caminho sem o teto de
 // 1 MiB do link direto. Só quando o direto falhou.
-async function fetchHlsTrack(track) {
+async function fetchHlsTrack(track, onChunk = null) {
   return fetchHlsAudio({
     resolveHls: async () => {
-      const stream = await api.fetchStreamUrlForClient(track.videoId, "VISIONOS");
+      const stream = await resolveDirectStream(track.videoId, "VISIONOS");
       return stream?.ok ? stream.hlsManifestUrl || null : null;
     },
     fetchUrl: (url) => fetchAudioUrl(url, "VISIONOS"),
+    onChunk,
   });
 }
 
 // Parcial já baixado por faixa: resgate retoma do offset em vez
 // de recomeçar do zero e manter o teto de ritmo aceso.
 const partialDownloads = new Map();
+
+// Link direto resolvido por faixa+cliente, reaproveitado por
+// pré-carga, intenção e play: resolver de novo a cada troca era
+// uma ida ao player em série antes do primeiro byte. Pedidos
+// simultâneos dividem a mesma promessa; o cache vale pouco
+// (90 s, ou até perto de vencer) e a repetição após 403 pede
+// link fresco de verdade (fresh), sem reaproveitar o recusado.
+const directResolveCache = new Map(); // "videoId:cliente" -> {at, promise, value}
+function resolveDirectStream(videoId, clientName, { fresh = false } = {}) {
+  const key = `${videoId}:${clientName}`;
+  const hit = directResolveCache.get(key);
+  if (!fresh && hit) {
+    const ttl = hit.value?.expiresAt
+      ? Math.min(90000, hit.value.expiresAt - Date.now() - 60000)
+      : 90000;
+    if (Date.now() - hit.at < ttl) return hit.promise;
+    directResolveCache.delete(key);
+  }
+  const entry = { at: Date.now(), value: null, promise: null };
+  entry.promise = api.fetchStreamUrlForClient(videoId, clientName)
+    .then((value) => { entry.value = value; return value; })
+    .catch((error) => {
+      if (directResolveCache.get(key) === entry) directResolveCache.delete(key);
+      throw error;
+    });
+  directResolveCache.set(key, entry);
+  if (directResolveCache.size > 24) {
+    directResolveCache.delete(directResolveCache.keys().next().value);
+  }
+  return entry.promise;
+}
+const directResolveFor = (track) =>
+  (clientName, opts) => resolveDirectStream(track.videoId, clientName, opts);
+
+// Pré-carga direta em andamento por faixa: ela publica o parcial
+// a cada trecho (partialDownloads) e, quando o play assume a
+// faixa, é encerrada — o play continua do offset já baixado em
+// vez de baixar a mesma faixa em paralelo disputando banda/teto.
+const prefetchDownloads = new Map(); // videoId -> { superseded }
+function supersedePrefetch(videoId) {
+  const running = prefetchDownloads.get(videoId);
+  if (running) running.superseded = true;
+}
+// Quanto da faixa atual já baixou (ranges): a pré-carga da
+// próxima não espera o arquivo inteiro, só um colchão inicial.
+const foregroundProgress = new Map(); // videoId -> bytes
 
 async function fetchAudioBytes(track) {
   // Espaço: rota completa provada (SABR+poToken no servidor).
@@ -4142,23 +4323,28 @@ async function fetchAudioBytes(track) {
     return { buffer, expectedBytes: entry.total, mime: entry.mime };
   }
   // Aparelho/PC/web: link direto multi-cliente primeiro (ranges
-  // de 128 KiB com UA fiel e respiro; cliente que para no meio
-  // passa o ponto para o próximo). Direto bateu no teto de
-  // 1 MiB em todos os clientes: variante HLS do VISIONOS. A rota
-  // do Invidious fica de última reserva.
-  try {
-    const fetched = await fetchDirectAudio({
-      resolve: (clientName) => api.fetchStreamUrlForClient(track.videoId, clientName),
-      fetchRange: fetchAudioRange,
-      initial: partialDownloads.get(track.videoId) || null,
-    });
-    partialDownloads.delete(track.videoId);
-    return fetched;
-  } catch (error) {
-    if (error?.partial) partialDownloads.set(track.videoId, error.partial);
-    reportBug("downloads",
-      `download direto falhou em “${track.title}”, tentando HLS (${error?.message || error})`,
-      "aviso");
+  // em paralelo com UA fiel; cliente que falha cedo passa o
+  // ponto para o próximo). Direto bateu no teto de ~1 MiB:
+  // aborta na hora e a variante HLS do VISIONOS (segmentos em
+  // paralelo) assume, sem repetir clientes. A rota do Invidious
+  // fica de última reserva.
+  // Teto já aprendido nesta sessão: direto nem é tentado, o HLS
+  // paralelo assume de cara (sem aviso faixa a faixa).
+  if (!directCapActive()) {
+    try {
+      const fetched = await fetchDirectAudio({
+        resolve: directResolveFor(track),
+        fetchRange: fetchAudioRange,
+        initial: partialDownloads.get(track.videoId) || null,
+      });
+      partialDownloads.delete(track.videoId);
+      return fetched;
+    } catch (error) {
+      if (error?.partial) partialDownloads.set(track.videoId, error.partial);
+      reportBug("downloads",
+        `download direto falhou em “${track.title}”, tentando HLS (${error?.message || error})`,
+        "aviso");
+    }
   }
   try {
     const fetched = await fetchHlsTrack(track);
@@ -4195,7 +4381,7 @@ async function downloadTrack(original, { quiet = false } = {}) {
     if (!quiet) toast("Já está baixada.");
     return true;
   }
-  if (!quiet) toast(`Baixando “${track.title}”…`);
+  if (!quiet) showActivity(`<strong>Baixando</strong>“${esc(track.title)}”<div class="import-bar"><span style="width:50%"></span></div>`, true);
   // A letra (sincronizada quando houver, senão texto simples) baixa
   // junto, em paralelo, e fica guardada com a faixa para o offline.
   const lyricsPromise = fetchLyricsData(track).catch(() => null);
@@ -4218,7 +4404,7 @@ async function downloadTrack(original, { quiet = false } = {}) {
     });
     downloadedIds.add(track.videoId);
     refreshDownloads();
-    if (!quiet) toast(`“${track.title}” baixada para ouvir offline.`);
+    if (!quiet) showActivity(`<strong>Download concluído</strong>“${esc(track.title)}” baixada para ouvir offline.`);
     return true;
   } catch (error) {
     bugError("downloads", `baixar “${track.title}” falhou`, error);
@@ -4232,13 +4418,11 @@ async function downloadTracks(tracks, label) {
   if (!list.length) return toast("Nada para baixar aqui.");
   let done = 0, failed = 0;
   for (const track of list) {
-    toast(`Baixando ${label}: ${done + failed + 1}/${list.length}…`);
+    showActivity(`<strong>Baixando ${esc(label)}</strong>${done+failed+1} de ${list.length} · “${esc(track.title)}”<div class="import-bar"><span style="width:${Math.round((done+failed)/list.length*100)}%"></span></div>${done} baixadas${failed?` · ${failed} falharam`:""}`, true);
     if (await downloadTrack(track, { quiet: true })) done += 1;
     else failed += 1;
   }
-  toast(failed
-    ? `${done} baixadas, ${failed} não baixaram (limite sem login ou rede).`
-    : `${done} músicas baixadas para ouvir offline.`);
+  showActivity(`<strong>Downloads concluídos</strong>${done} de ${list.length} músicas baixadas${failed?` · ${failed} falharam`:""}.`);
 }
 
 async function downloadBrowseItem(item) {
@@ -4285,7 +4469,7 @@ function listenCardHtml() {
   return `
   <section class="listen-page" aria-label="Ouvir junto">
     <div class="listen-hero">
-      <span class="listen-hero-icon">${icon("users", 30)}</span>
+      <span class="listen-hero-icon">${icon("headphones", 30)}</span>
       <div class="listen-hero-text">
         <h2>Ouvir junto</h2>
         <p>Crie uma sala, compartilhe o código e ouçam a mesma
@@ -5420,7 +5604,7 @@ async function checkUpdates({ manual = false } = {}) {
     if (result.status === "disponivel") {
       confirmAction({
         title: `Moov Music ${result.version} disponível`,
-        message: "Quer baixar e instalar a nova versão agora?",
+        message: "Quer baixar e instalar a nova versão agora? Você pode atualizar a qualquer momento em 'Configurações > Atualizações'.",
         confirmLabel: "Baixar e instalar",
         onConfirm: () => installUpdate(result),
       });
@@ -5439,7 +5623,10 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
     section = "main";
   }
   settingsSection = section;
-  if (push) history.pushState({ muux: navIndex, depth: 0, settings: section }, "");
+  if (push) {
+    const replaceEntry = closeGlobalPageForNav();
+    pushMusicEntry({ kind: "view", name: "settings" }, { view: "settings", settings: section }, replaceEntry);
+  }
   beginRender();
   const d = settings.discord;
   // Plataforma deste aparelho: opção de outro aparelho nem aparece
@@ -5709,6 +5896,7 @@ function renderSettingsPage(section = settingsSection, { push = false } = {}) {
   // Subpáginas: principal só com a lista de itens separados e o
   // Sobre no final; cada item abre a própria página, com voltar.
   $("#settings-tour", view)?.addEventListener("click", () => window.moovStartTour?.(true));
+  let advClicks=0;view.querySelector(".about-row dd")?.addEventListener("click",async()=>{if(++advClicks>=7){advClicks=0;const r=await window.muuxDesktop?.openAdvancedWindow?.();toast(r?.ok?"Janela avançada aberta":"Não foi possível abrir a janela");}});
   const page = $(".settings-page", view);
   const head = $(".settings-head", view);
   const cards = {
@@ -6243,14 +6431,73 @@ function openUserMenu(anchor = null) {
     goToView("settings");
     renderSettingsPage(section);
   };
-  openOptionsMenu([
-    ["users", "Ouvir junto", () => { closeMenu(); openListenSheet(); },
+  const account = window.MoovAccount?.session?.() || (() => {
+    const raw = window.MOOV_BACKEND?.session?.();
+    return raw?.userId && raw.expiresAt > Date.now()
+      ? { displayName: raw.displayName || "", avatarUrl: raw.avatarUrl || "" } : null;
+  })();
+  const accountItems = account
+    ? [["user", account.displayName?.trim() || "Conta", () => { closeMenu(); ensureTv().then(() => window.MoovOpenProfile?.()).catch(() => {}); },
+        null, "Sua conta no Moov", false,
+        { avatar: account.avatarUrl || "",
+          initial: account.avatarUrl ? "" : (account.displayName?.trim()[0] || "").toUpperCase() }]]
+    : [["user", "Entrar", () => { closeMenu(); ensureTv().then(() => window.MoovAccount?.open?.("profile")).catch(() => {}); },
+        null, "Sua conta no Moov"]];
+  const signOutItems = account
+    ? [["log-out", "Sair", async () => { closeMenu(); if (window.MoovAccount?.signOut) await window.MoovAccount.signOut();
+        else { try { await window.MOOV_BACKEND?.auth?.signOut("local"); } catch {} await window.MOOV_BACKEND?.refreshSessionCache?.(); } window.__moovIsAdmin = undefined; toast("Você saiu da conta"); },
+        null, null, false, { danger: true }]]
+    : [];
+  // Menu da conta e do Moov como um todo, igual nos dois apps;
+  // so os itens do app atual entram (nada do Music no TV e
+  // vice-versa) e cada app abre as suas proprias configuracoes.
+  const inTv = document.body.dataset.moovApp === "tv";
+  const tvGo = (route) => () => { closeMenu(); ensureTv().then(() => window.MoovTv?.go?.(route)).catch(() => {}); };
+  const adminItems = account && window.__moovIsAdmin
+    ? [["settings", "Painel do administrador",
+        () => { closeMenu(); window.MoovUI?.openAdminPanel?.(); },
+        null, "Administração do Moov", false, { admin: true }]]
+    : [];
+  // Status de admin é pré-carregado pela casca na inicialização;
+  // se ainda não chegou, pede agora e o item entra no menu aberto
+  // pelo ouvinte abaixo, sem fechar o pop-up.
+  if (account && window.__moovIsAdmin === undefined)
+    window.MoovEnsureAdminStatus?.(true);
+  const appItems = inTv ? [
+    ["calendar", "Agenda", tvGo("agenda"), null, "Estreias e lembretes"],
+    ["list-music", "Minha lista", tvGo("list"), null, "Filmes e séries guardados"],
+  ] : [
+    ["headphones", "Ouvir junto", () => { closeMenu(); openListenSheet(); },
       null, "Mesma música, em qualquer rede"],
     ["chart-column", "Estatísticas", go("stats"), null, "O que você ouviu neste aparelho"],
     ["cloud-download", "Importar", go("import"), null, "Spotify e YouTube"],
     ["settings", "Configurações", go("main"), null, "Preferências, acessibilidade e mais"],
-  ], btn, null, null, { floating: true, userMenu: true });
+  ];
+  openOptionsMenu([...accountItems, ...adminItems, ...appItems, ...signOutItems],
+    btn, null, null, { floating: true, userMenu: true });
 }
+// Status de admin chegou com o menu do usuário aberto: insere o
+// item no lugar. Reabrir o menu aqui o fecharia (ele alterna),
+// que era o defeito da primeira abertura após iniciar o app.
+window.addEventListener("moov-admin-status", (ev) => {
+  const menu = $("#menu");
+  if (!ev.detail?.isAdmin || menu.hidden ||
+      !menu.classList.contains("is-user-menu") ||
+      menu.querySelector("[data-admin-item]")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.setAttribute("role", "menuitem");
+  btn.dataset.adminItem = "1";
+  btn.innerHTML = `${icon("settings", 20)}<span class="menu-item-text"><span>Painel do administrador</span><small>Administração do Moov</small></span>`;
+  btn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    closeMenu();
+    window.MoovUI?.openAdminPanel?.();
+  });
+  const first = menu.querySelector("[data-opt]");
+  first ? first.after(btn) : menu.appendChild(btn);
+  positionMenu();
+});
 function promptPlaylistName({ title, initial = "", submitLabel, onSubmit }) {
   openModal(title, `
     <form id="modal-form">
@@ -6701,8 +6948,14 @@ function paintMenu(options, headHtml = "") {
   const menu = $("#menu");
   menuOptions = options;
   menu.innerHTML = `<div class="sheet-handle" aria-hidden="true"></div>${headHtml}
-    ${options.map(([iconName, label, , submenu, desc, disabled], i) =>
-      `<button type="button" role="menuitem" data-opt="${i}" ${disabled ? "disabled" : ""}>${icon(iconName, 20)}<span class="menu-item-text"><span>${esc(label)}</span>${desc ? `<small>${esc(desc)}</small>` : ""}</span>${submenu ? icon("chevron-right", 18) : ""}</button>`).join("")}`;
+    ${options.map(([iconName, label, , submenu, desc, disabled, itemOpts], i) => {
+      const avatar = itemOpts?.avatar && /^https:\/\//.test(itemOpts.avatar)
+        ? `<img class="menu-item-avatar" src="${esc(itemOpts.avatar)}" alt="" referrerpolicy="no-referrer">`
+        : itemOpts?.initial
+          ? `<span class="menu-item-avatar menu-item-initial" aria-hidden="true">${esc(itemOpts.initial)}</span>`
+          : icon(iconName, 20);
+      return `<button type="button" role="menuitem" data-opt="${i}"${itemOpts?.admin ? ' data-admin-item="1"' : ""}${itemOpts?.danger ? ' class="is-danger"' : ""} ${disabled ? "disabled" : ""}>${avatar}<span class="menu-item-text"><span>${esc(label)}</span>${desc ? `<small>${esc(desc)}</small>` : ""}</span>${submenu ? icon("chevron-right", 18) : ""}</button>`;
+    }).join("")}`;
   menu.hidden = false;
   $$("[data-opt]", menu).forEach((b) =>
     b.addEventListener("click", (ev) => {
@@ -7500,12 +7753,19 @@ async function playRangeStreaming(track, token, position) {
     appending = false;
   };
   let fetched;
-  try {
-    fetched = await trackForegroundDownload(track.videoId, fetchDirectAudio({
-      resolve: (clientName) => api.fetchStreamUrlForClient(track.videoId, clientName),
-      fetchRange: fetchAudioRange,
-      initial: partialDownloads.get(track.videoId) || null,
-      onChunk: async (chunk) => {
+  // Teto aprendido na sessão: toca pelo HLS em streaming (init +
+  // segmentos na ordem no MediaSource, download em paralelo
+  // atrás) — som nos primeiros segmentos, sem tentar o direto.
+  const viaHls = directCapActive();
+  // Play assume a faixa: a pré-carga dela para e o parcial que
+  // ela já baixou entra de imediato no MediaSource (initial).
+  supersedePrefetch(track.videoId);
+  foregroundProgress.clear();
+  foregroundProgress.set(track.videoId,
+    viaHls ? 0 : partialDownloads.get(track.videoId)?.offset || 0);
+  const onChunk = async (chunk) => {
+        foregroundProgress.set(track.videoId,
+          chunk.offset + chunk.bytes.length);
         if (token !== loadToken) throw new Error("troca de faixa");
         if (!mediaSource) {
           if (!MediaSource.isTypeSupported(chunk.mime)) {
@@ -7516,7 +7776,8 @@ async function playRangeStreaming(track, token, position) {
           const opened = new Promise((resolve) =>
             mediaSource.addEventListener("sourceopen", resolve, { once: true }));
           playing = playAudioSource(track, position, token, {
-            src: url, via: "direto-mse", host: "direto",
+            src: url, via: viaHls ? "hls-mse" : "direto-mse",
+            host: viaHls ? "hls" : "direto",
             itag: chunk.itag ?? null, mime: chunk.mime,
           });
           playing.catch(() => {});
@@ -7525,12 +7786,22 @@ async function playRangeStreaming(track, token, position) {
           // menor que o áudio real encerrava a faixa antes do fim.
           sourceBuffer = mediaSource.addSourceBuffer(chunk.mime);
           started = true;
-          playerDiag(`ranges: tocando “${track.title}” enquanto baixa (${Math.round(chunk.total / 1024)} KB)`);
+          playerDiag(viaHls
+            ? `hls: tocando “${track.title}” enquanto baixa (teto do direto aprendido na sessão)`
+            : `ranges: tocando “${track.title}” enquanto baixa (${Math.round(chunk.total / 1024)} KB)`);
         }
         appendQueue.push(chunk.bytes);
         await pump();
-      },
-    }));
+  };
+  try {
+    fetched = await trackForegroundDownload(track.videoId, viaHls
+      ? fetchHlsTrack(track, onChunk)
+      : fetchDirectAudio({
+          resolve: directResolveFor(track),
+          fetchRange: fetchAudioRange,
+          initial: partialDownloads.get(track.videoId) || null,
+          onChunk,
+        }));
   } catch (error) {
     if (error?.partial) partialDownloads.set(track.videoId, error.partial);
     if (!started) {
@@ -7679,8 +7950,15 @@ async function handleAudioError(reason = "erro de reprodução") {
       : audioEl.error?.code === 3 ? "áudio corrompido"
       : audioEl.error?.code === 4 ? "formato de áudio não suportado"
       : lastPlaybackReason);
-  const position = Math.floor(audioEl.currentTime || store.position || 0);
-  if (position > 0) { store.position = position; save(); }
+  // Erro do elemento da faixa anterior durante a troca não pode
+  // emprestar o minuto dela para a nova: só vale a posição se o
+  // elemento é o da faixa atual; senão, a guardada (0 na troca).
+  const position = audioEl.dataset.videoId === track.videoId
+    ? Math.floor(audioEl.currentTime || store.position || 0)
+    : Math.floor(store.position || 0);
+  if (position > 0 && audioEl.dataset.videoId === track.videoId) {
+    store.position = position; save();
+  }
   // Via proxy o Blob é local: renovar URL de stream não ajuda (e a
   // URL seria de outro IP). Cai direto para o incorporado.
   if (currentAudioMeta?.via === "offline" || currentAudioMeta?.via === "cache") {
@@ -7692,7 +7970,7 @@ async function handleAudioError(reason = "erro de reprodução") {
     return;
   }
   if (!streamRetried && position <= 2 &&
-      !["proxy", "direto-mse", "direto-blob"].includes(currentAudioMeta?.via)) {
+      !["proxy", "direto-mse", "hls-mse", "direto-blob"].includes(currentAudioMeta?.via)) {
     streamRetried = true;
     try {
       const fresh = await api.fetchStreamUrl(track.videoId, {
@@ -7754,6 +8032,8 @@ const finalRescueTried = new Set();
 // direto já falhou uma vez (teto de ritmo momentâneo), espera e
 // tenta de novo uma única vez por sequência.
 async function retryDirectBlobOnce(track, position = 0) {
+  // Teto aprendido: a rota já foi HLS; repetir só baixaria de novo.
+  if (directCapActive()) return false;
   if (!track?.videoId || directBlobRetried.has(track.videoId)) return false;
   directBlobRetried.add(track.videoId);
   playerDiag(`download direto: última tentativa em “${track.title}” após espera`);
@@ -7776,21 +8056,30 @@ function playDirectBlob(track, position = 0) {
     // O download leva segundos: nenhum watchdog pode derrubar a
     // faixa para o incorporado (bloqueado) no meio do resgate.
     clearWatchdogs();
+    supersedePrefetch(track.videoId);
     try {
-      playerDiag(`tentando download direto p/ tocar “${track.title}”`);
       let fetched;
-      try {
-        fetched = await fetchDirectAudio({
-          resolve: (clientName) => api.fetchStreamUrlForClient(track.videoId, clientName),
-          fetchRange: fetchAudioRange,
-          initial: partialDownloads.get(track.videoId) || null,
-        });
-      } catch (error) {
-        if (error?.partial) partialDownloads.set(track.videoId, error.partial);
-        // Teto de 1 MiB em todos os clientes: variante HLS do
-        // VISIONOS (segmentos com ratebypass) antes de desistir.
-        playerDiag(`download direto falhou em “${track.title}” (${error?.message || error}); tentando HLS`);
+      if (directCapActive()) {
+        // Teto aprendido na sessão: HLS de cara, sem tentar o
+        // direto de novo (a faixa que bateu no teto troca para cá
+        // enquanto o buffer do MSE ainda toca).
+        playerDiag(`hls p/ tocar “${track.title}” (teto do direto aprendido na sessão)`);
         fetched = await fetchHlsTrack(track);
+      } else {
+        playerDiag(`tentando download direto p/ tocar “${track.title}”`);
+        try {
+          fetched = await fetchDirectAudio({
+            resolve: directResolveFor(track),
+            fetchRange: fetchAudioRange,
+            initial: partialDownloads.get(track.videoId) || null,
+          });
+        } catch (error) {
+          if (error?.partial) partialDownloads.set(track.videoId, error.partial);
+          // Teto de 1 MiB: variante HLS do VISIONOS (segmentos
+          // com ratebypass) antes de desistir.
+          playerDiag(`download direto falhou em “${track.title}” (${error?.message || error}); tentando HLS`);
+          fetched = await fetchHlsTrack(track);
+        }
       }
       partialDownloads.delete(track.videoId);
       if (token !== loadToken || currentTrack()?.videoId !== track.videoId) return true;
@@ -7801,7 +8090,14 @@ function playDirectBlob(track, position = 0) {
         total: fetched.expectedBytes,
       };
       cacheBlob(track.videoId, entry);
-      const played = await playAudioSource(track, position, token, {
+      // A faixa seguiu tocando do buffer enquanto o HLS baixava:
+      // troca na posição viva, sem voltar os segundos do resgate
+      // nem recomeçar do zero.
+      const livePosition = audioEl.dataset.videoId === track.videoId &&
+          engine === "audio"
+        ? Math.max(position, Math.floor(audioEl.currentTime || 0))
+        : position;
+      const played = await playAudioSource(track, livePosition, token, {
         src: entry.url, via: "direto-blob",
         host: "direto", itag: entry.itag, mime: fetched.mime,
       });
@@ -7819,6 +8115,12 @@ function playDirectBlob(track, position = 0) {
   return promise;
 }
 function fallbackIframe(track, position = 0) {
+  // Posição além da duração é vazamento da faixa anterior, não
+  // retomada: a nova começa do começo.
+  if (track?.durationSeconds && position > track.durationSeconds + 5) {
+    playerDiag(`posição ${Math.floor(position)}s além da duração em “${track.title}”; começando do zero`);
+    position = 0;
+  }
   if (position > 0) { store.position = Math.floor(position); save(); }
   playerDiag(`caindo p/ incorporado em “${track.title}” · ytMode ${ytMode || "—"} · origem ${location.origin || location.protocol}`);
   engine = "iframe";
@@ -8137,8 +8439,12 @@ function onEmbedState(state) {
   }
   if (state === 2 && currentTrack()) { // PAUSED
     playLoading = false;
-    store.position = Math.floor(ytTime() || 0);
-    save();
+    // Pausa da faixa anterior no incorporado não grava o minuto
+    // dela na faixa nova.
+    if (!embedVideoId || embedVideoId === currentTrack().videoId) {
+      store.position = Math.floor(ytTime() || 0);
+      save();
+    }
   }
   if (state === 0 && engine === "iframe") {
     // ENDED da faixa anterior (troca rápida) não avança a fila.
@@ -8343,7 +8649,7 @@ function findAudioVersion(track) {
 }
 
 // Troca a faixa (da fila ou cópia) para a versão áudio, se
-// houver. Espera no máximo 5s: busca lenta não segura o play —
+// houver. Espera no máximo 3s: busca lenta não segura o play —
 // toca a versão vídeo desta vez e o mapa fica pronto para a
 // próxima. Retorna true se trocou.
 async function resolveAudioVersion(track) {
@@ -8357,7 +8663,7 @@ async function resolveAudioVersion(track) {
   const fromDuration = track.durationSeconds || null;
   const found = await Promise.race([
     findAudioVersion(track),
-    new Promise((resolve) => setTimeout(() => resolve(undefined), 5000)),
+    new Promise((resolve) => setTimeout(() => resolve(undefined), 3000)),
   ]);
   if (found === undefined) {
     playerDiag(`versão áudio: busca demorou em “${track.title}”; toca a versão vídeo desta vez`);
@@ -8558,7 +8864,7 @@ async function playAudioSource(track, position, token, source) {
   // Mesmo src ainda carregando também troca: reaproveita o
   // download em andamento em vez de começar outro.
   const slot = findStandby(track.videoId);
-  const buffered = slot && slot.src && source.via !== "proxy-mse" && source.via !== "direto-mse" &&
+  const buffered = slot && slot.src && source.via !== "proxy-mse" && source.via !== "direto-mse" && source.via !== "hls-mse" &&
     (slot.readyState >= 2 || slot.src === source.src);
   if (buffered) {
     const old = audioEl;
@@ -8569,8 +8875,13 @@ async function playAudioSource(track, position, token, source) {
     // O que tocava vira standby (é a faixa de trás ao avançar, a
     // da frente ao voltar): voltar/pular de novo sai do buffer.
     // Fonte MediaSource não sobrevive à troca: limpa o elemento.
-    if (!old.dataset.videoId || !old.src || oldVia === "proxy-mse" || oldVia === "direto-mse") {
+    if (!old.dataset.videoId || !old.src || oldVia === "proxy-mse" || oldVia === "direto-mse" || oldVia === "hls-mse") {
       clearStandby(old);
+    } else {
+      // Elemento que volta ao pool já zerado: reaproveitado
+      // depois (voltar/repetir), não começa do minuto em que
+      // foi pulado enquanto o seek assíncrono não pousa.
+      try { old.currentTime = 0; } catch { /* sem metadata */ }
     }
     standbyPool.push(old);
     if (intentionVideoId === track.videoId) intentionVideoId = null;
@@ -8581,20 +8892,29 @@ async function playAudioSource(track, position, token, source) {
   audioEl.dataset.videoId = track.videoId;
   audioEl.volume = (store.muted ? 0 : store.volume) / 100;
   audioEl.playbackRate = store.rate;
-  if (position > 0) {
-    const seekOnce = () => { try { audioEl.currentTime = position; } catch { /* ok */ } };
-    if (audioEl.readyState >= 1) seekOnce();
-    else audioEl.addEventListener("loadedmetadata", seekOnce, { once: true });
-  } else if (audioEl.currentTime > 0) {
-    // Nova faixa sempre do zero, mesmo em elemento reaproveitado.
-    try { audioEl.currentTime = 0; } catch { /* ok */ }
-    if (audioEl.readyState < 1) {
-      audioEl.addEventListener("loadedmetadata", () => {
-        if (token === loadToken && audioEl.dataset.videoId === track.videoId) {
-          try { audioEl.currentTime = 0; } catch { /* ok */ }
-        }
-      }, { once: true });
+  // Posição de partida aplicada ANTES do play e, com metadata,
+  // aguardando o seek pousar: seek é assíncrono e o play imediato
+  // começava do minuto antigo do elemento reaproveitado (o
+  // "começou de onde pulei"). Sem metadata, o seek entra no
+  // loadedmetadata, antes de haver som.
+  const targetPosition = Math.max(0, position || 0);
+  if (audioEl.readyState >= 1) {
+    if (Math.abs((audioEl.currentTime || 0) - targetPosition) > 0.25) {
+      try { audioEl.currentTime = targetPosition; } catch { /* ok */ }
+      await new Promise((resolve) => {
+        const done = () => { clearTimeout(timer); resolve(); };
+        const timer = setTimeout(done, 900);
+        audioEl.addEventListener("seeked", done, { once: true });
+      });
+      if (token !== loadToken) return false;
     }
+  } else {
+    audioEl.addEventListener("loadedmetadata", () => {
+      if (token === loadToken && audioEl.dataset.videoId === track.videoId &&
+          Math.abs((audioEl.currentTime || 0) - targetPosition) > 0.25) {
+        try { audioEl.currentTime = targetPosition; } catch { /* ok */ }
+      }
+    }, { once: true });
   }
   audioWatchdog = setTimeout(() => {
     audioWatchdog = null;
@@ -8761,16 +9081,46 @@ async function prefetchTrack(track, { urgent = false, buffer = true } = {}) {
       // Próxima faixa: baixa inteira por ranges para o blobCache
       // (standby com a URL direta recebia 403 do googlevideo e
       // não bufferizava nada). Ao avançar, toca do aparelho.
+      // Cada trecho publica o parcial: se o usuário pular antes
+      // de terminar, o play assume do offset já baixado (e esta
+      // pré-carga para, sem download duplicado em paralelo).
       let fetched;
+      const control = { superseded: false };
+      prefetchDownloads.set(track.videoId, control);
+      const parts = [];
+      let downloaded = 0;
       try {
-        fetched = await fetchDirectAudio({
-          resolve: (clientName) => api.fetchStreamUrlForClient(track.videoId, clientName),
+        if (directCapActive()) {
+          // Teto aprendido: pré-carga já vem pelo HLS paralelo.
+          fetched = await fetchHlsTrack(track);
+        } else fetched = await fetchDirectAudio({
+          resolve: directResolveFor(track),
           fetchRange: fetchAudioRange,
           initial: partialDownloads.get(track.videoId) || null,
+          onChunk: async (chunk) => {
+            if (control.superseded) {
+              throw new Error("pré-carga assumida pelo play");
+            }
+            if (chunk.offset === 0) { parts.length = 0; downloaded = 0; }
+            parts.push(chunk.bytes);
+            downloaded = chunk.offset + chunk.bytes.length;
+            const merged = new Uint8Array(downloaded);
+            let cursor = 0;
+            for (const part of parts) { merged.set(part, cursor); cursor += part.length; }
+            partialDownloads.set(track.videoId, {
+              buffer: merged, offset: downloaded, total: chunk.total,
+              mime: chunk.mime, itag: chunk.itag ?? null,
+            });
+          },
         });
       } catch (error) {
+        if (control.superseded) return;
         if (error?.partial) partialDownloads.set(track.videoId, error.partial);
         fetched = await fetchHlsTrack(track);
+      } finally {
+        if (prefetchDownloads.get(track.videoId) === control) {
+          prefetchDownloads.delete(track.videoId);
+        }
       }
       partialDownloads.delete(track.videoId);
       const blob = new Blob([fetched.buffer], { type: fetched.mime || "audio/mp4" });
@@ -8784,8 +9134,7 @@ async function prefetchTrack(track, { urgent = false, buffer = true } = {}) {
       // +2/+3: só o link resolvido fica em cache — baixar o áudio
       // das três ao mesmo tempo roubava banda da faixa atual e
       // do próximo play.
-      await api.fetchStreamUrl(track.videoId, {
-        lowQuality: dataSaverActive() });
+      await resolveDirectStream(track.videoId, "VISIONOS");
       return;
     }
     if (!src) return;
@@ -8827,10 +9176,18 @@ async function runPrefetchQueue() {
       // A faixa atual ainda está baixando para tocar: a pré-carga
       // da próxima espera, para não disputar o teto de ritmo do
       // googlevideo com dois downloads completos em paralelo.
+      // Não espera o arquivo inteiro da atual: com um colchão de
+      // ~768 KiB baixado (ou 8 s), a próxima já pré-carrega em
+      // paralelo — esperar tudo fazia o pulo rápido cair sempre
+      // numa faixa sem nada pronto. O parcial dela é reaproveitado
+      // pelo play, então nada se perde se o pulo vier no meio.
+      const waitStarted = Date.now();
       while (at === 0 && foregroundDownloads.size &&
              !foregroundDownloads.has(track.videoId) &&
+             Math.max(0, ...foregroundProgress.values()) < 768 * 1024 &&
+             Date.now() - waitStarted < 8000 &&
              desiredWindow.some((t) => t.videoId === track.videoId)) {
-        await new Promise((resolve) => setTimeout(resolve, 500));
+        await new Promise((resolve) => setTimeout(resolve, 250));
       }
       if (!desiredWindow.some((t) => t.videoId === track.videoId)) continue;
       // Buffer de áudio só para a próxima (+1); o resto resolve link.
@@ -8879,11 +9236,11 @@ function schedulePrefetchWindow() {
     .filter((track) => track?.videoId);
   pruneStandby();
   if (prefetchTimer) clearTimeout(prefetchTimer);
-  // 600ms: não compete com o buffer inicial da faixa atual.
+  // 150ms: só não compete com o primeiro buffer da faixa atual.
   prefetchTimer = setTimeout(() => {
     prefetchQueue = [...desiredWindow];
     runPrefetchQueue();
-  }, 600);
+  }, 150);
 }
 // Fila mudou (inserir/remover/reordenar/aleatório): índices do
 // plano do aleatório não valem mais; a janela se recompõe se
@@ -8912,8 +9269,9 @@ for (const eventName of ["pointerdown", "focusin"]) {
           ? store.queue[Number(item.dataset.dragQueue)] : null;
       if (known && isVideoItem(known)) warmAudioVersion(known);
       else {
-        // Intenção só resolve o link: baixar a faixa inteira aqui
-        // competia com o play por ranges que vem logo em seguida.
+        // Intenção só resolve o link do cliente que o play usa
+        // (VISIONOS): baixar a faixa inteira aqui competia com o
+        // play por ranges que vem logo em seguida.
         prefetchTrack({ videoId, title: "" }, { urgent: true, buffer: false });
       }
     }
@@ -8998,7 +9356,17 @@ async function loadCurrent(autoplay, startPositionOverride = null) {
   // clique, tocar tudo, aleatório, fila, rádio, relacionadas e
   // busca, porque tudo passa por aqui. Baixada não troca (arquivo
   // local); sem correspondente, toca o áudio do vídeo.
-  if (await resolveAudioVersion(track)) {
+  // Já bufferizada/em cache: é a versão que a pré-carga resolveu;
+  // buscar versão áudio de novo só atrasaria a troca. E a
+  // conferência local anda em paralelo com a busca, não em série.
+  const readyLocally = Boolean((findStandby(track.videoId)?.src ||
+    blobCache.has(track.videoId)) &&
+    (!isVideoItem(track) || store.audioVersions[track.videoId] ||
+     audioVersionMiss.has(track.videoId)));
+  const localFirstPromise = localEntryFor(track).catch(() => null);
+  const versionSwapped = readyLocally
+    ? false : await resolveAudioVersion(track);
+  if (versionSwapped) {
     if (token !== loadToken) return;
     lastLoadedVideoId = track.videoId;
     if (track.durationSeconds && startPosition > track.durationSeconds) {
@@ -9013,7 +9381,8 @@ async function loadCurrent(autoplay, startPositionOverride = null) {
   if (token !== loadToken) return;
   // Baixada ou em cache toca do aparelho, sem consumir dados —
   // conferido direto no IndexedDB, antes de qualquer rede.
-  const local = await localEntryFor(track);
+  const local = versionSwapped
+    ? await localEntryFor(track) : await localFirstPromise;
   if (local?.entry?.blob && token === loadToken) {
     if (local.via === "cache") {
       // LRU: ouvir de novo renova a faixa no cache.
@@ -9474,12 +9843,38 @@ function updatePlayerUi() {
     const slot = $("[data-repeat-icon]", b);
     if (slot) slot.innerHTML = icon(store.repeat === "one" ? "repeat-1" : "repeat", 24);
   });
-  document.title = track ? `${track.title} • Moov Music` : "Moov";
+  document.title = track ? `${track.title} - Moov Music` : "Moov";
   $$(".queue-row").forEach((row) =>
     row.classList.toggle("is-playing",
       Number(row.dataset.dragQueue) === store.queueIndex && playing));
   updatePlayingRows();
+  publishPlayerState(track, playing, loading);
 }
+
+// Estado do player para a casca global (miniplayer flutuante no
+// TV): um player só, o cartão apenas reflete e comanda este.
+function playerState(track = currentTrack(), playing = isPlaying()) {
+  return {
+    track: track ? {
+      title: track.title || "",
+      artist: artistNames(track),
+      cover: coverCandidates(track, 320)[0] || "",
+    } : null,
+    playing,
+    loading: playLoading && !playing && Boolean(track),
+  };
+}
+function publishPlayerState(track, playing, loading) {
+  const state = playerState(track, playing);
+  state.loading = loading;
+  window.dispatchEvent(new CustomEvent("moov-player-change", { detail: state }));
+}
+window.MoovPlayer = Object.freeze({
+  state: () => playerState(),
+  toggle: () => togglePlay(),
+  next: () => next(true),
+  prev: () => prev(),
+});
 
 // Título/artista longos rolam só quando estouram a largura real, em
 // pares sincronizados (mini, expandido e linha atual): mesma velocidade
@@ -9657,6 +10052,10 @@ setInterval(() => {
 // 250ms quantizava a troca de linha em degraus de até 1/4 de
 // segundo — ora atrasava, ora adiantava. Com requestAnimationFrame
 // a linha troca no instante certo enquanto a letra está visível.
+// Declarado antes do loop: ele roda já na avaliação do módulo
+// (IIFE) e ler lyricsState antes da declaração derrubava a
+// abertura inteira (biblioteca/home vazias, sem versão).
+let lyricsState = { videoId: null, status: "idle", synced: null, plain: "", source: "", activeIndex: -1 };
 (function lyricsFrameLoop() {
   requestAnimationFrame(lyricsFrameLoop);
   if (!currentTrack() || engine === "none" || !isPlaying()) return;
@@ -10234,7 +10633,6 @@ function renderQueue({ scrollToCurrent = false } = {}) {
 // letra" some, sem buscar de novo. A verificação só acontece com a
 // aba/seção visível — fora da tela nada busca só para desabilitar;
 // ao trocar de faixa, o botão reabilita até nova verificação.
-let lyricsState = { videoId: null, status: "idle", synced: null, plain: "", source: "", activeIndex: -1 };
 let lyricsToken = 0;
 let lyricsManualScrollAt = 0;
 const lyricsCache = new Map(); // por videoId, sessão (ready/empty)
@@ -10908,7 +11306,29 @@ $("#player").addEventListener("click", (ev) => {
 });
 
 // ---------- Ligações fixas da interface ----------
-$$("[data-view]").forEach((b) => b.addEventListener("click", () => b.dataset.view === "search" ? openExplore() : goToView(b.dataset.view)));
+/* Nav global do topo (casca): links do Music navegam por aqui. */
+window.MoovMusic = Object.freeze({
+  go: (name) => { name === "search" ? openExplore() : goToView(name); },
+  handlePop: (state, route) => {
+    if (state?.moov === 1 || state?.entry || state?.overlay || state?.settings || state?.view) {
+      handleMusicPop({ state });
+    } else if (route?.entry) applyMusicEntry(route.entry, state || {});
+  },
+  applyRoute: (route) => { if (route?.entry) applyMusicEntry(route.entry, route); },
+});
+$$("[data-view]").forEach((b) => b.addEventListener("click", () => {
+  // Topo padrao: Home e busca levam ao app atual (Music ou TV).
+  if (document.body.dataset.moovApp === "tv") {
+    ensureTv().then(() => {
+      if (b.dataset.view === "home") window.MoovTv?.home?.();
+      else if (b.id === "top-explore") window.MoovTv?.go?.("categories");
+      else if (b.dataset.view === "search") window.MoovTv?.search?.($("#top-search-input")?.value || "");
+      else if (b.dataset.view === "tv-list") window.MoovTv?.go?.("list");
+    }).catch(() => {});
+    return;
+  }
+  b.dataset.view === "search" ? openExplore() : goToView(b.dataset.view);
+}));
 // Botão de baixar o aplicativo na barra superior: só na web, ao
 // lado do ícone de usuário (PC e mobile). No app de PC/Android
 // ele nem aparece — quem já está no aplicativo não precisa dele.
@@ -10983,7 +11403,7 @@ async function openDownloadAppModal() {
         <div class="download-app-chips">
           <span>${icon("download", 15)} Ouvir offline</span>
           <span>${icon("audio-lines", 15)} Conectar ao discord</span>
-          <span>${icon("users", 15)} Ouvir junto</span>
+          <span>${icon("headphones", 15)} Ouvir junto</span>
         </div>
       </div>
       <div class="download-app-main" id="download-app-main">
@@ -11066,6 +11486,7 @@ wireSearchField({
 // Sugestões da nav ficam fora do #view: o clique nelas é ligado
 // aqui (o do #view cobre as da home e da página Explorar).
 $("#topnav #search-suggestions")?.addEventListener("click", (ev) => {
+  if (document.body.dataset.moovApp === "tv") return;
   const row = ev.target.closest('[data-action="recent"]');
   if (row) submitSearch(row.dataset.term);
 });
@@ -12139,7 +12560,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
       .then((regs) => regs.forEach((reg) => reg.unregister()))
       .catch(() => {});
   } else {
-    navigator.serviceWorker.register("sw.js").catch((error) =>
+    navigator.serviceWorker.register(new URL("sw.js", import.meta.url).href).catch((error) =>
       bugError("sistema", "registrar o modo offline falhou", error));
   }
 }
@@ -12208,8 +12629,17 @@ renderSidebarLibrary();
 { const v = $("#app-version"); if (v) v.textContent = `Moov Music ${MUUX_VERSION}`; }
 syncNowPanelLayout();
 updatePlayerUi();
-history.replaceState({ muux: 0, depth: 0 }, "");
-renderEntry(currentEntry());
+{
+  const pending = window.MoovRouter?.peekPending();
+  if (pending?.app === "music" && pending.entry) {
+    window.MoovRouter.takePending();
+    applyMusicEntry(pending.entry, pending);
+  } else {
+    if (pending?.app === "music") window.MoovRouter.takePending();
+    pushMusicEntry(currentEntry(), { view: "home" }, true);
+    renderEntry(currentEntry());
+  }
+}
 // visitorData pronto antes do primeiro play (idle, sem competir
 // com a primeira tela): tira o guide do caminho crítico.
 if (typeof requestIdleCallback === "function") {

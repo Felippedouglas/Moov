@@ -1,0 +1,209 @@
+/* Botoes do Moov: UM arquivo para o estilo de botao reutilizavel
+   — tokens, classes canonicas e variantes nomeadas.
+   3.304.49 criou o arquivo (Perfil, Social, painel, dialogos).
+   3.304.50 fez a varredura completa: TV, Music, player,
+   miniplayer, catalogo, login e menus apontam os fundos,
+   hover, foco e bordas para os tokens daqui; nenhum fundo de
+   botao mora solto nos outros CSS/JS. Diferencas intencionais
+   aprovadas viraram variantes nomeadas (branco do catalogo e
+   do play, sobre midia/backdrop, superficies por profundidade,
+   gradiente do play, marca do Discord).
+   Regra: botao novo usa as classes canonicas; classe antiga
+   so referencia token daqui. */
+
+:root{
+  /* Translucidos sobre fundo escuro (modais, abas, menus). */
+  --moov-btn-card-bg:rgba(255,255,255,.04);
+  --moov-btn-card-bg-hover:rgba(255,255,255,.08);
+  --moov-btn-bg-subtle:rgba(255,255,255,.06);
+  --moov-btn-bg:rgba(255,255,255,.08);
+  --moov-btn-bg-hover-soft:rgba(255,255,255,.12);
+  --moov-btn-bg-hover:rgba(255,255,255,.15);
+  --moov-btn-bg-strong:rgba(255,255,255,.22);
+  --moov-btn-border:rgba(255,255,255,.14);
+  --moov-btn-card-border:rgba(255,255,255,.07);
+  --moov-btn-color:#fff;
+  --moov-btn-focus:rgba(255,255,255,.65);
+  /* Primario vermelho (mesmo vermelho do app). */
+  --moov-btn-primary-bg:#e60914;
+  --moov-btn-primary-bg-hover:#c20711;
+  --moov-btn-play-gradient:linear-gradient(180deg,#f40d19,#e60914);
+  --moov-btn-play-gradient-hover:linear-gradient(180deg,#ff1a26,#d10812);
+  --moov-btn-brand-gradient:linear-gradient(145deg,#ff2a32,#e60914 55%,#a80510);
+  /* Branco aprovado: catalogo sobre backdrop, play, conectar. */
+  --moov-btn-white-bg:#fff;
+  --moov-btn-white-bg-hover:#e9e9e9;
+  --moov-btn-active-bg:#f5f5f5;
+  --moov-btn-logo-plate:rgba(255,255,255,.92);
+  /* Superficies solidas por profundidade (chips, ferramentas). */
+  --moov-btn-surface-low:#181818;
+  --moov-btn-surface-mid:#222;
+  --moov-btn-surface-bg:#242424;
+  --moov-btn-surface-hover:#2b2b2b;
+  --moov-btn-section-bg:#2e2e2e;
+  --moov-btn-section-bg-hover:#383838;
+  /* Sobre midia/backdrop/video. */
+  --moov-btn-on-media-bg:rgba(0,0,0,.45);
+  --moov-btn-on-media-strong:rgba(0,0,0,.72);
+  --moov-btn-on-media-solid:rgba(20,20,20,.92);
+  --moov-btn-on-media-bg-hover:rgba(230,9,20,.75);
+  --moov-btn-ghost-media-bg:rgba(120,120,120,.55);
+  /* Estados suaves e marca externa. */
+  --moov-btn-danger-soft:rgba(230,9,20,.16);
+  --moov-btn-danger-soft-strong:rgba(230,9,20,.28);
+  --moov-btn-success-soft:rgba(74,222,128,.12);
+  --moov-btn-discord-bg:#4e5058;
+}
+
+/* Pilula com texto (e icone opcional a esquerda). */
+.moov-btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:11px 22px;border-radius:999px;
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color);
+  font:inherit;font-size:14.5px;font-weight:700;cursor:pointer;
+  transition:background .18s}
+.moov-btn:hover{background:var(--moov-btn-bg-hover)}
+.moov-btn:disabled{opacity:.55;cursor:default}
+
+/* Primario vermelho (Sair, salvar, confirmar). */
+.moov-btn-primary{
+  background:var(--moov-btn-primary-bg);
+  border-color:var(--moov-btn-primary-bg);color:#fff}
+.moov-btn-primary:hover{background:var(--moov-btn-primary-bg-hover)}
+
+/* Redondo so com icone (fechar, tres pontos, copiar). */
+.moov-btn-icon{
+  flex:none;display:grid;place-items:center;
+  width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color);
+  cursor:pointer;line-height:0;transition:background .18s}
+.moov-btn-icon:hover{background:var(--moov-btn-bg-hover)}
+.moov-btn-icon>svg{display:block;margin:0;vertical-align:0}
+
+/* Cartao-atalho em linha (Social, Painel no Perfil). */
+.moov-btn-card{
+  display:flex;align-items:center;gap:14px;width:100%;
+  padding:16px;border-radius:16px;text-align:left;
+  border:1px solid var(--moov-btn-card-border);
+  background:var(--moov-btn-card-bg);color:#f5f5f5;
+  font:inherit;cursor:pointer;transition:background .18s}
+.moov-btn-card:hover{background:var(--moov-btn-card-bg-hover)}
+
+.moov-btn:focus-visible,.moov-btn-icon:focus-visible,
+.moov-btn-card:focus-visible{
+  outline:2px solid var(--moov-btn-focus);outline-offset:2px}
+
+/* ---- Variantes nomeadas (visual aprovado, fundo daqui) ---- */
+
+/* Branco: primario do catalogo sobre backdrop e play. */
+.moov-btn-white{
+  background:var(--moov-btn-white-bg);
+  border-color:var(--moov-btn-white-bg);color:#000}
+.moov-btn-white:hover{background:var(--moov-btn-white-bg-hover)}
+
+/* Play redondo vermelho (Music e herois). */
+.moov-btn-play{
+  border:0;border-radius:50%;cursor:pointer;color:#fff;
+  background:var(--moov-btn-primary-bg)}
+.moov-btn-play:hover{background:var(--moov-btn-primary-bg-hover)}
+
+/* Sobre midia/backdrop/video (fechar do player, setas). */
+.moov-btn-on-media{
+  border:1px solid var(--moov-btn-border);cursor:pointer;color:#fff;
+  background:var(--moov-btn-on-media-strong)}
+.moov-btn-on-media:hover{background:var(--moov-btn-primary-bg)}
+
+/* Chip solido (filtros do TV e do Music). */
+.moov-btn-chip{
+  border:1px solid var(--moov-btn-border);border-radius:999px;
+  background:var(--moov-btn-surface-low);color:#e6e6e6;
+  font:inherit;font-weight:700;cursor:pointer}
+.moov-btn-chip:hover{background:var(--moov-btn-surface-hover);color:#fff}
+.moov-btn-chip.is-active,.moov-btn-chip.is-on{
+  background:var(--moov-btn-primary-bg);
+  border-color:var(--moov-btn-primary-bg);color:#fff}
+
+/* ---- Apelidos: classes antigas dos modais globais no mesmo
+   padrao. O CSS injetado do TV carrega depois desta folha e
+   traz fundo proprio com !important para .tv-btn-ghost, por
+   isso o !important aqui dentro dos modais globais. ---- */
+
+/* Fechar do modal grande e dos dialogos/login. */
+.moov-bigmodal-x,.moov-dialog-x,.moov-auth-x{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color)}
+.moov-bigmodal-x:hover,.moov-dialog-x:hover,.moov-auth-x:hover{
+  background:var(--moov-btn-bg-hover)}
+
+/* Perfil: tres pontos, copiar e pilulas de Sobre e privacidade. */
+#moov-profile-page .moov-profile-dots,
+#moov-profile-page .moov-profile-copy{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg)!important;color:var(--moov-btn-color)}
+#moov-profile-page .moov-profile-dots:hover,
+#moov-profile-page .moov-profile-copy:hover{
+  background:var(--moov-btn-bg-hover)!important}
+#moov-profile-page .tv-about-links .tv-btn-ghost{
+  border:1px solid var(--moov-btn-border)!important;
+  background:var(--moov-btn-bg)!important;color:var(--moov-btn-color)!important;
+  backdrop-filter:none}
+#moov-profile-page .tv-about-links .tv-btn-ghost:hover{
+  background:var(--moov-btn-bg-hover)!important}
+#moov-profile-page .moov-profile-signout{
+  background:var(--moov-btn-primary-bg);color:#fff}
+#moov-profile-page .moov-profile-signout:hover{
+  background:var(--moov-btn-primary-bg-hover)}
+#moov-profile-page .moov-profile-shortcut{
+  border-color:var(--moov-btn-card-border);
+  background:var(--moov-btn-card-bg)}
+#moov-profile-page .moov-profile-shortcut:hover{
+  background:var(--moov-btn-card-bg-hover)}
+
+/* Social: ferramentas da conversa, tres pontos e copiar o
+   proprio codigo (modal Novo amigo). */
+.moov-bigmodal-window #moov-messages-page .tv-msg-thread-tools>.tv-msg-options-wrap>.tv-msg-tool,
+.moov-own-code-btn{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color)}
+.moov-bigmodal-window #moov-messages-page .tv-msg-thread-tools>.tv-msg-options-wrap>.tv-msg-tool:hover,
+.moov-own-code-btn:hover{
+  background:var(--moov-btn-bg-hover);color:#fff}
+
+/* Painel do administrador: pilulas, primario e icones dos
+   cartoes; abas selecionadas no mesmo fundo dos botoes. */
+.moov-admin-btn,.moov-dialog-btn,.moov-member-btn{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color)}
+.moov-admin-btn:hover,.moov-dialog-btn:hover,.moov-member-btn:hover{
+  background:var(--moov-btn-bg-hover)}
+.moov-admin-btn-primary,.moov-dialog-btn-primary,.moov-member-btn-primary{
+  background:var(--moov-btn-primary-bg);
+  border-color:var(--moov-btn-primary-bg);color:#fff}
+.moov-admin-btn-primary:hover,.moov-dialog-btn-primary:hover,
+.moov-member-btn-primary:hover{
+  background:var(--moov-btn-primary-bg-hover)}
+.moov-admin-icon-btn{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color)}
+.moov-admin-icon-btn:hover{background:var(--moov-btn-bg-hover)}
+.moov-admin-tabs [role="tab"][aria-selected="true"]{
+  background:var(--moov-btn-bg);border-color:var(--moov-btn-border)}
+
+/* Dialogos internos (modal base: trocar nome, novo grupo,
+   membros, imagem do grupo) usavam as classes do Music
+   (.btn-ghost/.btn-primary); no modal, mesmo padrao daqui. */
+#modal .btn-ghost,#modal .btn-primary{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:44px;padding:11px 22px;border-radius:999px;
+  font:inherit;font-size:14.5px;font-weight:700;cursor:pointer}
+#modal .btn-ghost{
+  border:1px solid var(--moov-btn-border);
+  background:var(--moov-btn-bg);color:var(--moov-btn-color)}
+#modal .btn-ghost:hover{background:var(--moov-btn-bg-hover)}
+#modal .btn-primary{
+  border:1px solid var(--moov-btn-primary-bg);
+  background:var(--moov-btn-primary-bg);color:#fff}
+#modal .btn-primary:hover{background:var(--moov-btn-primary-bg-hover);transform:none}
+#modal .btn-primary:disabled{opacity:.55;cursor:default}

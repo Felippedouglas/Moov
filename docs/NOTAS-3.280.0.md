@@ -1,0 +1,6 @@
+# Moov 3.280.0
+
+- Moov TV, página de detalhes redesenhada: imagem de fundo em tela cheia no topo, tingida pela cor dominante da própria imagem (extraída ao abrir o título, com fundo escuro de reserva quando a imagem não carrega), com gradiente descendo para essa cor sólida e a página inteira abaixo — sinopse, elenco e demais seções — sobre o mesmo fundo, sem faixa preta separando e sem vermelho fixo.
+- Sem cartão de pôster ao lado do título e sem selo de metadados; botão de voltar discreto, só com seta. Título ou logo do título grande à esquerda, na parte inferior da imagem, com os botões existentes (trailer, Minha lista e Mais ações) em pílulas brancas logo abaixo.
+- Metadados pequenos e discretos (tipo, ano, nota, classificação e duração ou temporadas/episódios), sinopse em texto corrido e gêneros em texto simples, ainda clicáveis. Elenco logo em seguida, sobre o mesmo fundo colorido, com cartões de foto, nome e personagem.
+- Recursos existentes mantidos: abas Visão geral, Episódios, Sugestões, Organizar e Detalhes com o secundário recolhido sob demanda, onde assistir, temporadas, coleções e avaliações. Nas outras abas o cabeçalho encolhe sobre a mesma cor. Ajustado também no telefone.

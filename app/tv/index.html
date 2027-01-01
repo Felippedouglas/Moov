@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+  <!-- Gerado por scripts/sync-version.mjs a partir de app/index.html. Não editar. -->
+  <base href="../">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="description" content="Moov — música, filme e série para Windows, Linux, Android e web.">
+  <meta name="theme-color" content="#0a0a0a">
+  <!-- O player incorporado exige Referer válido (sem ele, erro 153):
+       mandar a origem, sem vazar caminho/consulta. -->
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Moov</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="shared/global.css">
+  <link rel="stylesheet" href="shared/buttons.css">
+  <script src="shared/icons.js"></script>
+  <script src="shared/global-ui.js"></script>
+  <script src="shared/router.js"></script>
+</head>
+<body>
+  <div id="splash" role="status" aria-label="Moov">
+    <img class="splash-inf" src="logo-moov.png" alt="">
+  </div>
+  <div id="net-banner" role="status" aria-live="polite" hidden></div>
+  <!-- Nav do topo (PC): logo, home e busca fora dos painéis.
+       No mobile ela some; a logo fica no topo do conteúdo e a
+       busca mora na pílula da home e na página Explorar. -->
+  <header id="topnav">
+    <button type="button" class="logo" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="logo-moov.png" alt="" width="720" height="180" draggable="false"></button>
+    <nav class="moov-top-links" aria-label="Seções"></nav>
+    <div class="topbar-center">
+      <button type="button" id="top-home" data-view="home" aria-label="Página inicial" title="Página inicial"><span data-icon="home" aria-hidden="true"></span></button>
+      <form id="top-search" role="search">
+        <span class="search-field-icon" data-icon="search" aria-hidden="true"></span>
+        <label class="sr-only" for="top-search-input">Buscar músicas, álbuns, artistas e playlists</label>
+        <input id="top-search-input" type="search" placeholder="O que você quer ouvir?"
+          autocomplete="off" enterkeyhint="search">
+        <button type="button" id="top-search-clear" class="icon-btn" aria-label="Limpar busca" hidden>
+          <span data-icon="x" aria-hidden="true"></span>
+        </button>
+        <kbd class="top-search-kbd" aria-hidden="true">Ctrl K</kbd>
+        <span class="top-search-sep" aria-hidden="true"></span>
+        <button type="button" id="top-explore" data-view="search" aria-label="Explorar" title="Explorar">
+          <span data-icon="compass" aria-hidden="true"></span>
+        </button>
+      </form>
+      <div id="search-suggestions" class="search-suggestions" hidden></div>
+    </div>
+    <!-- Só na web (app.js revela): baixar o aplicativo, ao lado do
+         ícone de usuário. No app de PC/Android fica oculto. -->
+    <div class="moov-switch" role="tablist" aria-label="Moov">
+      <button type="button" role="tab" data-moov="tv">TV</button>
+      <button type="button" role="tab" data-moov="music">Music</button>
+    </div>
+    <a id="top-download" class="nav-download" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener" aria-label="Baixar o aplicativo Moov" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
+    <button type="button" id="top-user" class="icon-btn nav-settings moov-account-btn" aria-label="Entrar na conta Moov" title="Conta Moov" aria-haspopup="menu" aria-expanded="false"><span data-icon="user" aria-hidden="true"></span></button>
+  </header>
+
+  <div id="layout">
+    <!-- Barra lateral (PC): só a biblioteca -->
+    <nav id="sidebar" aria-label="Sua biblioteca">
+      <section id="sidebar-library" aria-label="Sua biblioteca" data-drop="library">
+        <div class="library-head" data-library-header>
+          <h2 class="library-title">Sua biblioteca</h2>
+          <button type="button" class="icon-btn" id="sidebar-create-playlist" aria-label="Criar playlist" title="Criar playlist"><span data-icon="plus"></span></button>
+        </div>
+        <div class="chips library-filters" id="sidebar-filters" role="group" aria-label="Filtrar biblioteca"></div>
+        <div id="sidebar-library-list" class="library-list"></div>
+      </section>
+      <div class="sidebar-foot">
+        <p class="version" id="app-version">Moov</p>
+      </div>
+    </nav>
+
+    <main id="main" tabindex="-1">
+      <!-- Topo mobile: só a logo (busca na pílula da home e no
+           Explorar). No PC some: logo/home/busca na nav do topo. -->
+      <header id="topbar">
+        <button type="button" class="logo logo-mobile" data-view="home" aria-label="Moov — ir para a página inicial"><img class="logo-img" src="logo-moov.png" alt="" width="720" height="180" draggable="false"></button>
+        <div class="moov-switch moov-switch-mobile" role="tablist" aria-label="Moov">
+          <button type="button" role="tab" data-moov="tv">TV</button>
+          <button type="button" role="tab" data-moov="music">Music</button>
+        </div>
+        <button type="button" id="mobile-home" class="icon-btn" data-view="home" aria-label="Página inicial" title="Página inicial"><span data-icon="home" aria-hidden="true"></span></button>
+        <button type="button" id="mobile-search" class="icon-btn" data-view="search" aria-label="Pesquisar" title="Pesquisar"><span data-icon="search" aria-hidden="true"></span></button>
+        <a id="mobile-download" class="nav-download" href="https://github.com/Felippedouglas/Moov/releases" rel="noopener" aria-label="Baixar o aplicativo Moov" title="Baixar o aplicativo" hidden><span data-icon="download" aria-hidden="true"></span><span>Baixar app</span></a>
+        <button type="button" id="mobile-user" class="icon-btn nav-settings moov-account-btn" aria-label="Entrar na conta Moov" title="Conta Moov" aria-haspopup="menu" aria-expanded="false"><span data-icon="user" aria-hidden="true"></span></button>
+      </header>
+      <section id="view" aria-live="polite"></section>
+    </main>
+
+    <!-- Tocando agora (PC largo): no computador o player não maximiza;
+         as informações do expandido moram nesta coluna direita. -->
+    <aside id="now-panel" aria-label="Tocando agora">
+      <div id="now-panel-scroll">
+        <div id="now-panel-empty">
+          <span class="now-panel-empty-icon" data-icon="music-2" aria-hidden="true"></span>
+          <h2>Nada tocando ainda</h2>
+          <p>Encontre algo para ouvir</p>
+          <button type="button" class="btn-primary" id="now-panel-search">
+            <span data-icon="search" aria-hidden="true"></span>Pesquisar
+          </button>
+        </div>
+        <div id="now-panel-track" hidden>
+          <p class="now-panel-label">Tocando agora</p>
+          <div id="now-panel-cover-wrap" draggable="true" data-drag-current="1">
+            <img id="now-panel-cover" alt="" hidden draggable="false">
+            <span id="now-panel-cover-fallback" data-icon="music-2" aria-hidden="true"></span>
+          </div>
+          <div class="now-panel-head">
+            <div id="now-panel-text">
+              <button id="now-panel-title" type="button" draggable="true" data-drag-current="1" data-drag-handle><span class="marquee-inner">Nada tocando</span></button>
+              <span id="now-panel-artist"><span class="marquee-inner"></span></span>
+            </div>
+          </div>
+          <!-- As seções do expandido (letra/artista/sugestões) são
+               movidas para cá no PC; no mobile voltam ao expandido. -->
+          <div id="now-panel-sections"></div>
+        </div>
+      </div>
+      <!-- Fila / letra expandida ocupam a coluna direita no PC largo:
+           abrir troca o conteúdo do painel; fechar (X, Esc ou voltar)
+           retorna ao "Tocando agora" acima. -->
+      <div id="now-panel-side" hidden>
+        <div class="now-panel-side-head">
+          <h2 class="drawer-title" id="now-panel-side-title">Fila</h2>
+          <button id="now-panel-side-close" class="icon-btn" aria-label="Fechar e voltar ao Tocando agora" title="Voltar ao Tocando agora"><span data-icon="x"></span></button>
+        </div>
+        <div id="now-panel-side-body"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Painel de fila / letra -->
+  <div id="drawer-backdrop" hidden></div>
+  <aside id="drawer" hidden aria-label="Fila">
+    <div class="drawer-head">
+      <h2 class="drawer-title" id="drawer-title">Fila</h2>
+      <button id="drawer-close" class="icon-btn" aria-label="Fechar painel"><span data-icon="x"></span></button>
+    </div>
+    <button class="icon-btn" id="lyrics-close" aria-label="Fechar letra" title="Fechar"><span data-icon="chevron-down"></span></button>
+    <div id="drawer-body"></div>
+    <!-- Rodapé da letra em tela cheia (mobile): capa, título,
+         progresso, controles e ações — sem três pontos. -->
+    <div id="lyrics-foot">
+      <div class="lyrics-foot-track">
+        <img id="lyrics-foot-cover" alt="" hidden draggable="false">
+        <span class="lyrics-foot-text">
+          <strong id="lyrics-foot-title">Nada tocando</strong>
+          <span id="lyrics-foot-artist"></span>
+        </span>
+      </div>
+      <div class="lyrics-foot-progress">
+        <span id="lyrics-time-current">0:00</span>
+        <input id="lyrics-progress-input" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso da faixa">
+        <span id="lyrics-time-total">0:00</span>
+      </div>
+      <div class="lyrics-foot-controls">
+        <button class="icon-btn" data-t="prev" aria-label="Faixa anterior"><span data-icon="skip-back"></span></button>
+        <button class="play-btn lyrics-foot-play" data-t="play" aria-label="Tocar"><span data-play-icon></span></button>
+        <button class="icon-btn" data-t="next" aria-label="Próxima faixa"><span data-icon="skip-forward"></span></button>
+      </div>
+      <div class="lyrics-foot-actions">
+        <button class="icon-btn" data-open-drawer="queue" aria-label="Abrir fila" title="Fila"><span data-icon="list-music"></span></button>
+        <button class="icon-btn" id="lyrics-sleep-btn" aria-label="Timer para dormir" title="Timer para dormir" aria-haspopup="menu"><span data-icon="timer"></span></button>
+        <button class="icon-btn transport-toggle" data-t="shuffle" aria-label="Aleatório" aria-pressed="false"><span data-icon="shuffle"></span></button>
+        <button class="icon-btn is-active" data-open-drawer="lyrics" aria-label="Letra" title="Letra"><span data-icon="mic"></span></button>
+        <button type="button" class="icon-btn listen-open-btn" data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones"></span><span class="listen-dot" hidden></span></button>
+        <button class="icon-btn transport-toggle" data-t="repeat" aria-label="Repetir desligado" aria-pressed="false"><span data-repeat-icon></span></button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Mini player (mobile) / barra de reprodução larga (PC) -->
+  <footer id="player" aria-label="Player">
+    <p id="player-empty"><span data-icon="music-2"></span>Selecione uma música</p>
+    <div id="mini-progress" aria-hidden="true"><div id="mini-progress-fill"></div></div>
+    <div id="player-track">
+      <button id="mini-open" aria-label="Abrir player expandido" aria-expanded="false">
+        <span id="mini-cover-wrap">
+          <img id="mini-cover" alt="" hidden draggable="false">
+          <span id="mini-cover-fallback" data-icon="music-2" aria-hidden="true"></span>
+        </span>
+      </button>
+      <div id="mini-text">
+        <button id="mini-title" type="button" draggable="true" data-drag-current="1" data-drag-handle><span class="marquee-inner">Nada tocando</span></button>
+        <span id="mini-artist"><span class="marquee-inner">Escolha uma música para começar</span></span>
+      </div>
+      <button type="button" class="icon-btn" id="bar-add" aria-label="Adicionar à biblioteca" title="Adicionar à biblioteca" aria-haspopup="menu"><span data-icon="circle-plus"></span></button>
+    </div>
+
+    <div id="player-center">
+      <div id="bar-controls">
+        <button class="icon-btn transport-toggle" data-t="shuffle" aria-label="Aleatório" aria-pressed="false"><span data-icon="shuffle"></span></button>
+        <button class="icon-btn" data-t="prev" aria-label="Faixa anterior"><span data-icon="skip-back"></span></button>
+        <button class="play-btn" data-t="play" aria-label="Tocar"><span data-play-icon></span></button>
+        <button class="icon-btn" data-t="next" aria-label="Próxima faixa"><span data-icon="skip-forward"></span></button>
+        <button class="icon-btn transport-toggle" data-t="repeat" aria-label="Repetir desligado" aria-pressed="false"><span data-repeat-icon></span></button>
+      </div>
+      <div id="bar-progress">
+        <span id="bar-time-current">0:00</span>
+        <input id="bar-progress-input" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso da faixa">
+        <span id="bar-time-total">0:00</span>
+      </div>
+    </div>
+
+    <div id="player-actions">
+      <button class="icon-btn player-action-desktop" data-open-drawer="lyrics" data-lyrics-btn aria-label="Abrir letra" title="Letra"><span data-icon="mic"></span></button>
+      <button class="icon-btn player-action-desktop" data-open-drawer="queue" aria-label="Abrir fila" title="Fila"><span data-icon="list-music"></span></button>
+      <button type="button" class="icon-btn player-action-desktop listen-open-btn" data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones"></span><span class="listen-dot" hidden></span></button>
+      <div class="volume-wrap player-action-desktop">
+        <button class="icon-btn" id="bar-mute" aria-label="Silenciar"><span data-volume-icon></span></button>
+        <input id="bar-volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+      </div>
+      <button type="button" class="icon-btn listen-open-btn mini-listen-btn" data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones"></span><span class="listen-dot" hidden></span></button>
+      <button type="button" class="icon-btn" id="mini-add-playlist" aria-label="Adicionar à playlist" title="Adicionar à playlist" aria-haspopup="menu"><span data-icon="circle-plus"></span></button>
+      <button class="play-btn play-btn-mini" data-t="play" aria-label="Tocar"><span data-play-icon></span></button>
+    </div>
+  </footer>
+
+  <!-- Player expandido (tela cheia). Um único acesso à letra: o botão Letra abaixo. -->
+  <section id="expanded-player" aria-label="Player expandido" aria-hidden="true" inert>
+    <div class="expanded-shade" aria-hidden="true"></div>
+    <div class="expanded-inner">
+      <div class="expanded-top">
+        <button id="btn-collapse" class="icon-btn" aria-label="Recolher player"><span data-icon="chevron-down"></span></button>
+        <button type="button" id="expanded-source" class="expanded-label" disabled>Tocando agora</button>
+        <button type="button" id="expanded-menu-btn" class="icon-btn" aria-label="Opções do player" aria-haspopup="menu" aria-expanded="false"><span data-icon="ellipsis"></span></button>
+      </div>
+      <div class="expanded-main">
+        <div id="expanded-cover-wrap">
+          <img id="expanded-cover" alt="" hidden draggable="false">
+          <span id="expanded-cover-fallback" data-icon="music-2" aria-hidden="true"></span>
+        </div>
+        <div class="expanded-side">
+          <p id="expanded-lyric-line" hidden></p>
+          <div id="now">
+            <div id="now-text">
+              <button id="now-title" type="button" draggable="true" data-drag-current="1" data-drag-handle><span class="marquee-inner">Nada tocando</span></button>
+              <span id="now-artist"><span class="marquee-inner">Escolha uma música para começar</span></span>
+            </div>
+          </div>
+          <div id="progress-wrap">
+            <span id="time-current">0:00</span>
+            <input id="progress" type="range" min="0" max="100" value="0" step="0.1" aria-label="Progresso da faixa">
+            <span id="time-total">0:00</span>
+          </div>
+          <div id="controls">
+            <button class="icon-btn transport-toggle" data-t="shuffle" aria-label="Aleatório" aria-pressed="false"><span data-icon="shuffle"></span></button>
+            <button class="icon-btn control-skip" data-t="prev" aria-label="Faixa anterior"><span data-icon="skip-back"></span></button>
+            <button class="play-btn play-btn-large" data-t="play" aria-label="Tocar"><span data-play-icon></span></button>
+            <button class="icon-btn control-skip" data-t="next" aria-label="Próxima faixa"><span data-icon="skip-forward"></span></button>
+            <button class="icon-btn transport-toggle" data-t="repeat" aria-label="Repetir desligado" aria-pressed="false"><span data-repeat-icon></span></button>
+          </div>
+          <!-- Mobile: fila no canto direito, abaixo do play/pause. -->
+          <div class="expanded-queue-row">
+            <button type="button" class="icon-btn listen-open-btn expanded-listen-btn" data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones"></span><span class="listen-dot" hidden></span></button>
+            <button type="button" class="icon-btn expanded-add-btn" id="expanded-add-playlist" aria-label="Adicionar à playlist" title="Adicionar à playlist" aria-haspopup="menu"><span data-icon="circle-plus"></span></button>
+            <button class="icon-btn expanded-queue-btn" data-open-drawer="queue" aria-label="Abrir fila" title="Fila"><span data-icon="list-music"></span></button>
+          </div>
+          <div id="player-side">
+            <button class="icon-btn player-icon-btn expanded-foot-only is-unavailable" id="expanded-devices" aria-label="Conectar a um dispositivo" disabled><span data-icon="monitor-speaker"></span></button>
+            <button class="icon-btn player-icon-btn expanded-foot-only" id="expanded-share" aria-label="Compartilhar" title="Compartilhar"><span data-icon="share-2"></span></button>
+            <button class="icon-btn player-icon-btn" data-open-drawer="queue" aria-label="Abrir fila" title="Fila"><span data-icon="list-music"></span></button>
+            <button class="icon-btn player-icon-btn" data-open-drawer="lyrics" data-lyrics-btn aria-label="Abrir letra" title="Letra"><span data-icon="mic"></span></button>
+            <button type="button" class="icon-btn player-icon-btn listen-open-btn" data-listen-open aria-label="Ouvir junto" title="Ouvir junto"><span data-icon="headphones"></span><span class="listen-dot" hidden></span></button>
+            <button class="icon-btn player-icon-btn" id="sleep-btn" aria-label="Timer para dormir" title="Timer para dormir" aria-haspopup="menu"><span data-icon="timer"></span></button>
+            <span id="sleep-countdown" class="sleep-countdown" hidden></span>
+            <button type="button" class="pill-btn rate-btn" id="rate-btn" aria-label="Velocidade de reprodução" title="Velocidade de reprodução">1×</button>
+            <div class="volume-wrap volume-expanded">
+              <button class="icon-btn" id="expanded-mute" aria-label="Silenciar"><span data-volume-icon></span></button>
+              <input id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="expanded-sections">
+        <section class="player-section" id="section-lyrics-preview" hidden aria-label="Prévia da letra">
+          <div class="player-section-head"><h2>Letra</h2>
+            <button type="button" class="pill-btn lyrics-open-btn" data-open-drawer="lyrics">Ver letra</button>
+          </div>
+          <div id="lyrics-preview" class="lyrics-preview"></div>
+        </section>
+        <section class="player-section" id="section-artist" hidden aria-label="Sobre o artista">
+          <div class="player-section-head"><h2>Sobre o artista</h2></div>
+          <div id="artist-section"></div>
+        </section>
+        <section class="player-section" id="section-related" hidden aria-label="Você também pode gostar">
+          <div class="player-section-head"><h2>Você também pode gostar</h2></div>
+          <div id="related-section"></div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!--
+    Motor de reprodução oculto: só o áudio toca, mesmo quando o
+    resultado é um vídeo de música.
+  -->
+  <div id="yt-host" aria-hidden="true"><div id="yt-player"></div></div>
+
+  <!-- Barra inferior (mobile): Início / Pesquisar / Biblioteca
+       (Pesquisar leva à página Explorar; só rótulo/ícone da aba) -->
+  <nav id="bottom-nav" aria-label="Navegação principal">
+    <button class="bottom-item" data-view="home"><span data-icon="home"></span><span>Início</span></button>
+    <button class="bottom-item" data-view="search"><span data-icon="search"></span><span>Pesquisar</span></button>
+    <button class="bottom-item" data-view="library"><span data-icon="library"></span><span>Biblioteca</span></button>
+  </nav>
+
+  <div id="menu-backdrop" hidden></div>
+  <div id="menu" hidden role="menu" aria-label="Ações"></div>
+  <div id="modal-backdrop" hidden>
+    <div id="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h2 id="modal-title"></h2>
+        <button type="button" class="icon-btn" id="modal-close" aria-label="Fechar"><span data-icon="x"></span></button>
+      </div>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+  <!-- Ouvir junto: folha que sobe de baixo (arrastar para baixo fecha) -->
+  <div id="listen-sheet-backdrop" hidden>
+    <section id="listen-sheet" role="dialog" aria-modal="true" aria-labelledby="listen-sheet-title">
+      <div class="listen-sheet-handle" aria-hidden="true"></div>
+      <div class="listen-sheet-head">
+        <h2 id="listen-sheet-title">Ouvir junto</h2>
+        <div class="listen-sheet-head-actions">
+          <button type="button" class="icon-btn" id="listen-sheet-settings" aria-label="Configurações do Ouvir junto" title="Configurações"><span data-icon="settings"></span></button>
+          <button type="button" class="icon-btn" id="listen-sheet-close" aria-label="Fechar" title="Fechar"><span data-icon="x"></span></button>
+        </div>
+      </div>
+      <div id="listen-sheet-body"></div>
+    </section>
+  </div>
+  <div id="activity-panel" role="status" aria-live="polite" hidden></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+<div id="moov-tv-screen" hidden style="position:fixed;left:0;right:0;bottom:0;top:64px;background:#000;z-index:60;"></div>
+<script src="shared/shell.js"></script>
+<div id="moov-welcome-backdrop" hidden style="position:fixed;top:64px;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);z-index:999"></div>
+<div id="moov-welcome" hidden style="position:fixed;top:76px;left:88px;z-index:1000;background:#fff;color:#111;border-radius:16px;padding:20px;max-width:min(320px,calc(100vw - 32px));box-shadow:0 24px 60px rgba(0,0,0,.55)">
+<div style="width:14px;height:14px;background:#fff;transform:rotate(45deg);position:absolute;top:-7px;left:48px"></div>
+<p style="margin:0 0 6px;font-weight:700;font-size:17px">Chegou o Moov Music</p>
+<p style="margin:0 0 16px;color:#444;font-size:14px;line-height:1.5">Alterne entre apps aqui em cima para acessar o novo app.</p>
+<button id="moov-welcome-close" style="background:var(--moov-btn-primary-bg);color:#fff;border:0;border-radius:999px;padding:9px 22px;font-weight:600;cursor:pointer">Fechar</button></div>
+<div id="moov-tour" hidden style="position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(3px);z-index:1002;display:none;place-items:center;padding:20px">
+<div style="background:var(--bg-elevated);color:#fff;border:1px solid var(--border);border-radius:28px;padding:32px;max-width:440px;width:100%;box-shadow:0 32px 80px rgba(0,0,0,.55)">
+<div style="width:52px;height:52px;border-radius:50%;background:var(--red,#e60914);display:grid;place-items:center;color:#fff;font-size:24px;font-weight:800;margin-bottom:20px" id="moov-tour-icon"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg></div>
+<p id="moov-tour-title" style="margin:0 0 8px;font-size:24px;font-weight:800"></p>
+<p id="moov-tour-text" style="margin:0 0 28px;color:#c9c9c9;font-size:15px;line-height:1.55"></p>
+<div id="moov-tour-dots" style="display:flex;gap:8px;justify-content:center;margin-bottom:24px"></div>
+<div style="display:flex;align-items:center;gap:10px">
+<button id="moov-tour-skip" style="background:none;color:#c9c9c9;border:0;padding:11px 6px;font-weight:600;cursor:pointer">Pular</button>
+<span style="flex:1"></span>
+<button id="moov-tour-prev" style="background:var(--moov-btn-bg);color:#fff;border:1px solid var(--moov-btn-border);border-radius:999px;padding:11px 22px;font-weight:600;cursor:pointer">Voltar</button>
+<button id="moov-tour-next" style="background:var(--moov-btn-primary-bg);color:#fff;border:0;border-radius:999px;padding:11px 26px;font-weight:700;cursor:pointer">Próximo</button>
+</div></div></div>
+<script>
+(function(){
+if(window.MoovTvEnabled!==false&&!localStorage.getItem("moov-welcome-seen")){
+ setTimeout(function(){var w=document.getElementById("moov-welcome");w.hidden=false;document.getElementById("moov-welcome-backdrop").hidden=false;document.querySelectorAll(".moov-switch").forEach(function(e){e.style.position="relative";e.style.zIndex="1001"});
+ document.querySelectorAll(".moov-switch").forEach(function(e){e.style.boxShadow="0 0 0 2px var(--red,#e60914),0 0 24px rgba(230,9,20,.55)"});
+ document.getElementById("moov-welcome-close").onclick=function(){w.hidden=true;document.getElementById("moov-welcome-backdrop").hidden=true;localStorage.setItem("moov-welcome-seen","1")};},1200);
+}
+var steps=[["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 18v-6a9 9 0 0 1 18 0v6'/><path d='M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z'/></svg>","Bem-vindo ao Moov Music","Ouça suas músicas, álbuns e playlists."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><path d='M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'/><path d='M21 14h-3a2 2 0 0 0-2 2v3a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2z'/><path d='M3 14v-3a9 9 0 0 1 18 0v3'/></svg>","Ouvir junto","Crie uma sala e ouça com quem quiser, em sincronia."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round'><path d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z'/><path d='M19 10v2a7 7 0 0 1-14 0v-2'/><path d='M12 19v3'/></svg>","Letra e biblioteca","Letra sincronizada, biblioteca e downloads para ouvir offline."],["<svg width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='#fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='2' y='4' width='13' height='12' rx='2'/><path d='M6 20h5'/><rect x='17' y='8' width='5' height='12' rx='2'/></svg>","Multiplataforma","Windows, Linux, Android e web."]];
+var i=0,t=document.getElementById("moov-tour"),txt=document.getElementById("moov-tour-text");
+function paint(){var ic=document.getElementById("moov-tour-icon");ic.innerHTML=steps[i][0];ic.animate([{transform:"scale(.6)",opacity:0},{transform:"scale(1)",opacity:1}],{duration:320,easing:"cubic-bezier(.2,.9,.3,1.2)"});document.getElementById("moov-tour-title").animate([{opacity:0,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280});document.getElementById("moov-tour-title").textContent=steps[i][1];txt.textContent=steps[i][2];document.getElementById("moov-tour-next").textContent=i>=steps.length-1?"Finalizar":"Próximo";document.getElementById("moov-tour-prev").style.visibility=i===0?"hidden":"";var d=document.getElementById("moov-tour-dots");d.innerHTML="";steps.forEach(function(_,j){var dot=document.createElement("span");dot.style.cssText="width:"+(j===i?"22px":"8px")+";height:8px;border-radius:999px;background:"+(j===i?"var(--red,#e60914)":"#555");d.appendChild(dot)})}
+window.moovStartTour=function(force){if(!force&&localStorage.getItem("moov-tour-seen"))return;t.hidden=false;t.style.display="grid";i=0;paint()};
+document.getElementById("moov-tour-skip").onclick=function(){t.hidden=true;t.style.display="none";localStorage.setItem("moov-tour-seen","1")};
+document.getElementById("moov-tour-prev").onclick=function(){i=Math.max(0,i-1);paint()};
+document.getElementById("moov-tour-next").onclick=function(){if(i>=steps.length-1){t.hidden=true;t.style.display="none";localStorage.setItem("moov-tour-seen","1")}else{i++;paint()}};
+})();
+</script>
+</body>
+</html>

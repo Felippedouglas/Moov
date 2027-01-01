@@ -600,6 +600,13 @@ fn start_local_server(app: tauri::AppHandle) {
                     }
                 }
                 if path == "/" { path = "/index.html".into(); }
+                // Rotas do app: /tv e /music abrem a página da rota
+                // (gerada de app/index.html), com ou sem barra final.
+                match path.as_str() {
+                    "/tv" | "/tv/" => path = "/tv/index.html".into(),
+                    "/music" | "/music/" => path = "/music/index.html".into(),
+                    _ => {}
+                }
                 let dev_dir = dev_app_dir();
                 if path == "/__muux_dev_version" {
                     let (status, text) = match &dev_dir {
@@ -625,7 +632,7 @@ fn start_local_server(app: tauri::AppHandle) {
                     })
                 } else { None };
                 if dev_dir.is_some() {
-                    if path == "/index.html" {
+                    if path.ends_with("/index.html") {
                         body = body.map(|b| inject_dev_reload(&b));
                     } else if path == "/sw.js" {
                         // Em dev, service worker neutro que se

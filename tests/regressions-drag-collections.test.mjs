@@ -103,6 +103,6 @@ test("toast existe e erro de interface não trava a reprodução", () => {
   const app = readFileSync(new URL("../app/app.js", import.meta.url), "utf8");
   const html = readFileSync(new URL("../app/index.html", import.meta.url), "utf8");
   assert.match(html, /id="toast"/);
-  assert.match(app, /if \(!el\) return; \/\/ aviso é cosmético/);
+  assert.match(app, /window.MoovUI/);
   assert.doesNotMatch(app, /video-fs/);
 });

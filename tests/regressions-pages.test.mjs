@@ -45,7 +45,7 @@ test("interface usa caminhos relativos e funciona sob /Moov/", () => {
   assert.equal(manifest.icons[0].src, "icon.png");
 
   const app = read("app/app.js");
-  assert.match(app, /serviceWorker\.register\("sw\.js"\)/);
+  assert.match(app, /serviceWorker\.register\(new URL\("sw\.js", import\.meta\.url\)\.href\)/);
 
   const sw = read("app/sw.js");
   assert.doesNotMatch(sw, /"\//);

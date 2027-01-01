@@ -1,0 +1,27 @@
+# Moov API — Cloudflare Worker (preparação; ainda sem deploy).
+# Nenhum segredo neste arquivo. Segredos entram só por:
+#   wrangler secret put TMDB_API_READ_TOKEN
+#   wrangler secret put TURNSTILE_SECRET_KEY
+# (alternativa legada à TMDB: wrangler secret put TMDB_API_KEY)
+
+name = "moov-api"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# Origens exatas do site/app. Ajustar ao domínio final antes do deploy.
+# http://localhost:* libera qualquer porta local só para desenvolvimento.
+ALLOWED_ORIGINS = "https://felippedouglas.github.io,https://tauri.localhost,http://tauri.localhost,http://localhost:*"
+TMDB_RATE_LIMIT_PER_MINUTE = "120"
+TMDB_TIMEOUT_MS = "8000"
+TURNSTILE_RATE_LIMIT_PER_MINUTE = "20"
+TURNSTILE_TIMEOUT_MS = "5000"
+# Opcional: conferir o hostname devolvido pelo Turnstile.
+# TURNSTILE_EXPECTED_HOSTNAME = "exemplo.com"
+
+# Opcional: rate limit compartilhado entre isolates via KV.
+# Criar o namespace e descomentar com o id real antes do deploy.
+# [[kv_namespaces]]
+# binding = "RATE_LIMIT_KV"
+# id = "<id-do-namespace>"

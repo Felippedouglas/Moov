@@ -1,0 +1,3 @@
+# Moov 3.286.0
+
+- Moov TV: as seções abaixo do elenco na página de detalhes (coleção, sugestões e títulos semelhantes) ganharam acabamento novo. Nos cartões, o título fica logo abaixo do pôster e o ano logo abaixo do título, sem o espaço vazio que separava os dois; o selo de tipo saiu das sugestões e a nota virou uma pílula limpa no canto do pôster. A coleção agora aparece numa seção só: nome e progresso na mesma linha, barra de progresso mais visível e o botão de guardar os filmes que faltam em pílula, com a fileira logo abaixo e sem subtítulo repetido. O esmaecimento da borda das fileiras acompanha a cor da página e as setas ficam centradas na altura dos pôsteres, no computador e no telefone.

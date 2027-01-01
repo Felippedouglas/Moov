@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>Moov</title>
+  <script>
+    /* Hospedagem estatica sem rewrite (GitHub Pages): rota interna
+       (/music, /tv/serie/123) cai aqui na primeira visita, antes do
+       service worker existir. Devolve para a raiz do app levando a
+       rota em ?rota=, que o roteador converte para a URL limpa. */
+    (function () {
+      var m = location.pathname.match(/^(.*?)(\/(?:tv|music)(?:\/.*)?)$/);
+      if (!m) { location.replace("./"); return; }
+      location.replace((m[1] || "") + "/?rota=" +
+        encodeURIComponent(m[2] + location.search));
+    })();
+  </script>
+</head>
+<body></body>
+</html>

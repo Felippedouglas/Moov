@@ -1,0 +1,752 @@
+/* Estilos globais do Moov: elementos da raiz, fora de TV e Music,
+   iguais nos dois apps (painel do administrador, login, Mensagens,
+   menu da conta e toasts). Nada aqui depende de um app so. */
+
+#toast{z-index:1300}
+
+/* Tela do TV sempre opaca: ela fica montada sobre o Music e
+   nenhuma transicao pode revelar o outro app atras. */
+#moov-tv-screen{background:#0a0a0a;isolation:isolate}
+
+/* Menu de opcoes (inclui o menu da conta do topo direito): sempre
+   por cima de qualquer pagina (admin 85, Mensagens 75, TV, Music)
+   e do modal base (100), abaixo do login (1200) e dos toasts
+   (1300). Esta folha carrega depois de styles.css, entao vence o
+   z-index:80 de la sem precisar mexer no Music. */
+#menu{z-index:1100}
+
+/* Avatar da conta no topo (foto, inicial ou icone): redondo desde
+   a primeira pintura, nos dois apps e no mobile. Esta regra mora
+   aqui, na folha global que sempre carrega — antes ela so existia
+   no CSS injetado pelo codigo do TV, entao abrindo no Music a foto
+   nascia quadrada e so arredondava quando alguma acao carregava
+   o TV. */
+.moov-account-avatar{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;overflow:hidden;background:#e50914;color:#fff;font-weight:800;font-size:14px;flex:none}
+.moov-account-photo{object-fit:cover}
+
+/* Modal grande unico do Moov (3.304.28): Mensagens, Painel do
+   administrador e Perfil (3.304.39) abrem dentro dele, por
+   cima de todo o app
+   (nav, player, miniplayer). Janela centralizada aproveitando
+   quase a tela toda, com margem nas bordas para o app aparecer
+   atras do backdrop escurecido/desfocado. No telefone ocupa
+   praticamente tudo. Fecha pelo X, clique fora, Esc e voltar
+   (historico, onde ja existia). Modais internos (novo grupo,
+   membros, criar codigo, menus) ficam acima dele. */
+.moov-bigmodal-backdrop{position:fixed;inset:0;z-index:105;display:grid;place-items:center;padding:14px;background:rgba(0,0,0,.68);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-sizing:border-box}
+.moov-bigmodal-window{position:relative;width:min(1480px,calc(100vw - 28px));height:min(940px,calc(100dvh - 28px));background:#0a0a0a;color:#f5f5f5;border:1px solid rgba(255,255,255,.14);border-radius:22px;box-shadow:0 36px 100px rgba(0,0,0,.7);overflow:hidden;box-sizing:border-box;animation:moov-bigmodal-in .22s ease-out}
+@keyframes moov-bigmodal-in{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.moov-bigmodal-window{animation:none}}
+/* Fundo/borda do X: shared/buttons.css (padrao unico). */
+.moov-bigmodal-x{position:absolute;top:12px;right:12px;z-index:6;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+@media(max-width:820px){
+  .moov-bigmodal-window #moov-messages-page .tv-msg-back{width:40px;height:40px;min-height:40px;padding:0;justify-content:center;border-radius:50%}
+  /* Lista em largura total: o topo reserva o mesmo espaco do
+     cabecalho da conversa (60px = X de 40 + 8 de respiro + 12
+     da borda), entao novo amigo/grupo e o X ficam lado a lado,
+     na mesma linha e tamanho, sem sobreposicao. Vale tambem
+     para o skeleton (mesma classe). Conversa e painel admin
+     ja reservam esses 60px nas regras abaixo. */
+  /* Seletor reforcado: o CSS injetado de Mensagens poe
+     padding 14px 16px 2px no cabecalho mobile e, carregando
+     depois, vencia esta regra — o botao de novo amigo descia
+     e o X ficava acima dele. Com 12px em cima e 60px a
+     direita, os dois (40px) ficam na mesma linha, topo a
+     12px e 8px entre eles, igual a conversa (tres pontos/X). */
+  .moov-bigmodal-window #moov-messages-page .tv-msg-side-head,
+  .moov-bigmodal-window #moov-messages-page .tv-msg-page-skel .tv-msg-side-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 60px 12px 16px;align-items:center}
+  /* Mobile: o modal grande usa 100% da tela (3.304.36) — sem
+     margem, sem borda e sem cantos arredondados, ja que com a
+     margem pequena ele ficava praticamente grudado na borda.
+     O X e os cabecalhos descem o respiro da area segura para
+     nada ficar sob a barra do sistema/notch, mantendo o
+     alinhamento (topo a 12px + area segura). Modais internos
+     (#modal) mantem o cartao com margem. PC sem mudanca. */
+  .moov-bigmodal-backdrop{padding:0}
+  .moov-bigmodal-window{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .moov-bigmodal-x{top:calc(12px + env(safe-area-inset-top,0px))}
+  .moov-bigmodal-window #moov-messages-page .tv-msg-thread-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding-top:calc(11px + env(safe-area-inset-top,0px))}
+  .moov-bigmodal-window #moov-messages-page .tv-msg-composer{margin-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+}
+/* Conteudo do modal grande: preenche a janela; o interior de
+   Mensagens (lista + conversa) segue no CSS injetado dela. */
+#moov-messages-page,#moov-admin-panel,#moov-profile-page{position:relative;width:100%;height:100%;background:#0a0a0a;color:#f5f5f5;box-sizing:border-box}
+#moov-messages-page{overflow:hidden}
+#moov-admin-panel,#moov-profile-page{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+/* Cabecalhos nao passam por baixo do X do modal. Em Mensagens,
+   os tres pontos da conversa e o X ficam na mesma linha e com o
+   mesmo tamanho/visual: cabecalho de 64px centra o botao de
+   40px a 12px do topo, igual ao X (top/right 12px), com 8px
+   entre eles (padding-right 60 = 12 + 40 + 8). */
+.moov-bigmodal-window #moov-messages-page .tv-msg-thread-head{min-height:64px;padding-top:11px;padding-bottom:11px;padding-right:60px}
+/* So o botao dos tres pontos: o painel de opcoes mora dentro
+   de .tv-msg-thread-tools e a regra larga alcancava os itens
+   do menu (largura/altura de 40px, borda e fundo de botao
+   redondo), espremendo o texto em varias linhas (3.304.30). */
+.moov-bigmodal-window #moov-messages-page .tv-msg-thread-tools>.tv-msg-options-wrap>.tv-msg-tool{width:40px;height:40px;min-height:40px}
+#moov-messages-page *,#moov-admin-panel *,#moov-profile-page *{box-sizing:border-box}
+/* Perfil (3.304.39): dentro do modal grande, mesmo padrao
+   clean de Mensagens/painel — sem botao voltar, titulo a
+   esquerda na mesma altura do X, conteudo ocupando a largura
+   do modal (ate 1320px, igual ao painel) e secoes limpas.
+   O conteudo e da conta Moov (conta/foto, membro, codigo,
+   atalhos, sobre); aqui o respiro e o acabamento do modal. */
+.moov-bigmodal-window #moov-profile-page{--g:28px}
+#moov-profile-page .tv-main{width:min(1320px,100%);margin:0 auto;padding-bottom:40px}
+.moov-bigmodal-window #moov-profile-page .moov-profile-head{display:flex;align-items:center;min-height:64px;padding:14px 76px 2px 28px}
+.moov-bigmodal-window #moov-profile-page .moov-profile-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em}
+.moov-bigmodal-window #moov-profile-page .tv-section{padding-top:22px}
+#moov-profile-page .tv-section-head::before{display:none}
+.moov-bigmodal-window #moov-profile-page .tv-section-head h2{font-size:17px}
+#moov-profile-page .tv-account-row{padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(255,255,255,.04)}
+.moov-profile-account-name{display:grid;gap:2px;min-width:0;margin-right:auto}
+.moov-profile-account-name strong{overflow-wrap:anywhere}
+.moov-profile-account-name small{color:rgba(255,255,255,.6)}
+/* Perfil da conta Moov (3.304.40): membro e codigo de amigo
+   em cartoes lado a lado (empilham no celular) e atalhos
+   globais em linhas limpas, mesmo padrao do painel. */
+.moov-profile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px;margin-top:14px}
+.moov-profile-card,.moov-profile-shortcut{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(255,255,255,.04);color:#f5f5f5}
+.moov-profile-card-icon{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:rgba(230,9,20,.16);color:#ff4d55}
+.moov-profile-card-main{flex:1;min-width:0;display:grid;gap:2px;text-align:left}
+.moov-profile-card-main strong{font-size:15px}
+.moov-profile-card-main small{color:rgba(255,255,255,.6);line-height:1.4}
+.moov-profile-code{flex:none;font-size:24px;font-weight:800;letter-spacing:.24em}
+/* Copiar redondo: seletor reforcado porque o .tv-btn injetado
+   do TV carrega depois e venceria no empate (inline-flex sem
+   justify-content deixava o icone fora do centro). */
+.moov-profile-card .moov-profile-copy{flex:none;width:42px;height:42px;min-height:42px;padding:0;border-radius:50%;display:grid;place-items:center;justify-content:center;align-content:center;line-height:0}
+.moov-profile-copy>svg,.moov-profile-dots>svg,.moov-own-code-btn>svg,.moov-admin-icon-btn>svg,.moov-dialog-x>svg,.moov-bigmodal-x>svg,.moov-auth-x>svg{display:block;margin:0;vertical-align:0}
+.moov-profile-signout{flex:none}
+.moov-profile-menu-wrap{position:relative;flex:none}
+.moov-profile-dots{width:42px;height:42px}
+.moov-profile-dots:focus-visible,.moov-profile-signout:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+.moov-profile-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;min-width:220px;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#1c1c1c;box-shadow:0 24px 60px rgba(0,0,0,.65)}
+.moov-profile-menu[hidden]{display:none}
+.moov-profile-menu>button,.moov-profile-menu>label{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:#f5f5f5;font:inherit;font-size:15px;text-align:left;cursor:pointer;box-sizing:border-box}
+.moov-profile-menu>button:hover,.moov-profile-menu>label:hover,.moov-profile-menu>button:focus-visible,.moov-profile-menu>label:focus-visible{background:var(--moov-btn-bg-hover-soft);outline:none}
+.moov-profile-rename-label{display:grid;gap:8px;font-size:14px;font-weight:700}
+/* Campo do Trocar nome no padrao unico (.moov-input, igual ao
+   Novo amigo): altura/respiro de modal; peso normal, sem
+   herdar o negrito do rotulo. */
+.moov-profile-rename-label .moov-input{font-weight:400}
+@media(max-width:560px){.moov-profile-signout{padding:12px 16px}}
+.moov-profile-shortcuts{display:grid;gap:10px}
+.moov-profile-shortcut{width:100%;font:inherit;cursor:pointer;text-align:left}
+.moov-profile-shortcut:focus-visible{outline:2px solid rgba(255,255,255,.55);outline-offset:2px}
+.moov-profile-shortcut[hidden]{display:none}
+/* Loading skeleton do Perfil ao abrir, mesmo shimmer de
+   Mensagens/painel: titulo, cartao da conta e cartoes. */
+.moov-profile-skel{padding:18px 28px 0}
+.moov-profile-skel-line{display:block;border-radius:8px;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.05) 60%);background-size:200% 100%;animation:moov-admin-shimmer 1.3s infinite}
+.moov-profile-skel-title{width:110px;height:24px;margin-bottom:20px}
+.moov-profile-skel-account{display:flex;align-items:center;gap:14px;padding:16px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(255,255,255,.04);margin-bottom:28px}
+.moov-profile-skel-avatar{flex:none;width:56px;height:56px;border-radius:50%}
+.moov-profile-skel-main{flex:1;min-width:0;display:grid;gap:8px}
+.moov-profile-skel-name{height:15px;width:min(220px,60%)}
+.moov-profile-skel-meta{height:12px;width:min(160px,45%)}
+.moov-profile-skel-head{width:170px;height:17px;margin-bottom:14px}
+.moov-profile-skel-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:14px}
+.moov-profile-skel-card{height:74px;border-radius:16px}
+@media(prefers-reduced-motion:reduce){.moov-profile-skel-line{animation:none}}
+
+/* Modal base (unico, Music e TV). Acima do modal grande (105):
+   novo amigo/grupo, membros e mensagem fixada abrem por cima
+   de Mensagens; abaixo de login (1200) e toasts (1300). */
+#modal-backdrop {
+  position: fixed; inset: 0; z-index: 1150; display: grid; place-items: center;
+  background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(3px); padding: 16px;
+}
+#modal {
+  width: min(480px, 100%); max-height: min(86dvh, 720px); overflow-y: auto;
+  background: var(--bg-elevated); border: 1px solid var(--border);
+  border-radius: var(--radius-xl); box-shadow: var(--shadow); padding: 20px;
+  animation: menu-in 0.16s ease-out;
+}
+.modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.modal-head h2 { margin: 0; font-size: 20px; }
+#modal-body { margin-top: 14px; }
+/* Padrao unico de campo de texto do Moov (TV, Music, Mensagens,
+   modais, login, configuracoes, admin): fundo escuro, borda
+   discreta, raio de 12px e placeholder legivel. A base usa
+   :where() (especificidade zero): campo dentro de busca em
+   pilula continua transparente e sem borda, porque a regra da
+   busca vence; o que a base garante e que nenhum campo nasce
+   com o visual padrao do navegador (quadrado e cinza). Busca
+   mantem o formato em pilula, com o mesmo fundo e a mesma
+   borda deste padrao. Foco: regra unica mais abaixo. */
+:root{
+  --moov-input-bg:var(--surface,#1a1a1a);
+  --moov-input-border:rgba(255,255,255,.16);
+  --moov-input-radius:var(--radius-m,12px);
+  --moov-input-placeholder:var(--text-3,#8a8a8a);
+}
+:where(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),textarea,select){
+  box-sizing:border-box;background:var(--moov-input-bg);
+  border:1px solid var(--moov-input-border);
+  border-radius:var(--moov-input-radius);
+  color:var(--text,#f5f5f5);font:inherit;outline:none}
+:where(input,textarea)::placeholder{
+  color:var(--moov-input-placeholder);letter-spacing:normal}
+:where(input,textarea,select):disabled{opacity:.55}
+:where(select) option{background:#1a1a1a;color:#fff}
+#modal-input,.moov-input {
+  width: 100%; min-height: 52px; padding: 12px 16px; font-size: 16px;
+  background: var(--moov-input-bg); border: 1px solid var(--moov-input-border);
+  border-radius: var(--moov-input-radius); outline: none;
+}
+.modal-message { color: var(--text-2); line-height: 1.55; margin: 0; }
+
+/* Logo e alternador TV/Music: proporcoes unicas nos dois apps. */
+.logo{flex:none;min-height:44px;align-items:center}
+.logo-img,.logo-mobile .logo-img,#topbar .logo-img,#topnav .logo-img{
+  height:28px;width:auto;aspect-ratio:4/1;object-fit:contain;border-radius:0;flex:none}
+.moov-switch{flex:none;width:188px;height:46px;min-height:46px;align-items:stretch;box-sizing:border-box;padding:4px}
+.moov-switch button{flex:1 1 0;min-width:0;min-height:0;height:100%;padding:0 18px;font-size:15px;display:grid;place-items:center}
+/* TV temporariamente bloqueado: botao apagado com "Em breve"
+   pequeno embaixo do TV, centralizado e numa linha so, sem
+   deformar o alternador (mesma altura do botao Music; clique
+   so avisa). A regra precisa vencer o display:flex em linha
+   do #topnav, que jogava o "Em breve" ao lado do TV e o
+   quebrava em duas linhas. */
+.moov-switch button.is-soon,#topnav .moov-switch button.is-soon{
+  display:flex;flex-direction:column;align-items:center;
+  justify-content:center;gap:1px;padding:0 4px;
+  opacity:.5;cursor:not-allowed;line-height:1;white-space:nowrap}
+.moov-switch .moov-soon{display:block;white-space:nowrap;line-height:1;
+  font-size:9.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;opacity:.8}
+body.moov-tv-soon .tv-bottom-nav{display:none!important}
+@media(max-width:640px){
+  .logo-img,.logo-mobile .logo-img,#topbar .logo-img{height:24px}
+  .moov-switch{width:120px;height:44px;min-height:44px}
+  .moov-switch button{padding:0 10px;font-size:14px}
+  .moov-switch button.is-soon{padding:0 2px}
+  .moov-switch .moov-soon{font-size:8.5px;letter-spacing:.02em}
+}
+@media(max-width:380px){
+  .logo-img,.logo-mobile .logo-img,#topbar .logo-img{height:22px}
+  .moov-switch{width:112px}
+  .moov-switch .moov-soon{font-size:8px;letter-spacing:0}
+}
+
+/* Mobile: Inicio/Pesquisar vivem na nav inferior; sem duplicar no topo. */
+@media(max-width:1023px){
+  #mobile-home,#mobile-search{display:none!important}
+  /* Baixar app só com o ícone no topo estreito (o texto não
+     cabe ao lado do alternador centralizado); desktop com
+     texto. O lugar dele é sempre imediatamente à esquerda
+     do Social, nos dois tamanhos. */
+  /* Circulo perfeito: largura = altura e raio total (antes
+     40x44, achatado/oval). */
+  #topbar .nav-download{width:44px;height:44px;min-height:44px;
+    padding:0;justify-content:center;border-radius:50%;
+    aspect-ratio:1;box-sizing:border-box;flex:none}
+  #topbar .nav-download span:last-child{display:none}
+  /* Topo mobile: logo na esquerda, alternador centralizado e
+     o grupo Baixar app + Social + conta encostado na direita
+     (a logo empurra o grupo; nenhum auto no meio dele, senão
+     o Baixar app descola do Social e gruda no alternador). */
+  #topbar{position:relative}
+  #topbar .logo-mobile{margin-right:auto}
+  #topbar .moov-switch-mobile{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+  #topbar .nav-download,body.is-web #topbar .nav-download{margin-left:0}
+  #topbar .moov-msg-btn{margin-left:0}
+}
+
+/* Painel do administrador (3.304.35): mesmo padrao clean de
+   Mensagens dentro do modal grande — sem botao voltar, titulo
+   a esquerda, abas em pilula discreta, conteudo ocupando a
+   largura do modal (grade de dois cartoes no PC) e cartoes
+   limpos com avatar, estado em pilula e 3 pontos. */
+.moov-admin-page-inner{width:min(1320px,100%);margin:0 auto;padding:0 0 40px}
+.moov-admin-head{display:flex;align-items:center;min-height:64px;padding:14px 76px 2px 28px;min-width:0}
+.moov-admin-head h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
+#moov-admin-body{padding:6px 28px 0}
+.moov-admin-tabs{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 0 8px;padding:10px 0 6px}
+.moov-admin-tabs::-webkit-scrollbar{display:none}
+.moov-admin-tabs [role="tab"]{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid transparent;background:transparent;color:#a8a8a8;font:inherit;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+.moov-admin-tabs [role="tab"]:hover{color:#fff;background:var(--moov-btn-bg-subtle)}
+.moov-admin-tabs [role="tab"][aria-selected="true"]{color:#fff}
+.moov-admin-tab-icon{display:inline-flex;flex:none}
+.moov-admin-tab-label{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.moov-admin-tab-count{flex:none;min-width:22px;padding:1px 7px;border-radius:999px;background:var(--moov-btn-bg);color:#cfcfcf;font-size:12px;font-weight:700;text-align:center}
+.moov-admin-tab-count:empty{display:none}
+.moov-admin-tabs [role="tab"][aria-selected="true"] .moov-admin-tab-count{background:var(--moov-btn-bg-hover);color:#fff}
+.moov-admin-note{color:var(--text-2,#aaa);font-size:14px;line-height:1.5}
+.moov-admin-notice{margin:6px 0 12px;padding:11px 16px;border:1px solid rgba(255,255,255,.12);border-radius:14px;background:rgba(255,255,255,.06);color:#fff;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
+.moov-admin-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin-bottom:8px;align-items:end}
+.moov-admin-form label{display:grid;gap:6px;font-size:14px;min-width:0}
+.moov-admin-form input{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border-radius:var(--moov-input-radius);border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:inherit}
+.moov-admin-form .moov-admin-error,.moov-admin-form .moov-admin-btn-primary{grid-column:1/-1}
+.moov-admin-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:none;min-height:44px;padding:10px 18px;border-radius:999px;cursor:pointer;font:inherit}
+.moov-admin-btn-primary{font-weight:700;min-height:44px}
+.moov-admin-list{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:10px}
+@media(min-width:1100px){.moov-admin-list{grid-template-columns:1fr 1fr}}
+/* Cartao limpo: avatar, nome + estado, metadados discretos e
+   acoes a direita, centradas na altura do cartao. */
+.moov-admin-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(255,255,255,.04);min-width:0}
+.moov-admin-row:hover{background:rgba(255,255,255,.06)}
+.moov-admin-avatar{flex:none;width:46px;height:46px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#e60914,#7a0a10);color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px}
+.moov-admin-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.moov-admin-row-main{flex:1;min-width:0;display:grid;gap:2px}
+.moov-admin-row-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;min-width:0}
+.moov-admin-row-title strong{font-size:15.5px;overflow-wrap:break-word}
+.moov-admin-pill{flex:none;padding:2px 9px;border-radius:999px;border:1px solid var(--moov-btn-border);background:var(--moov-btn-bg);color:#cfcfcf;font-size:11.5px;font-weight:600;line-height:1.5;white-space:nowrap}
+.moov-admin-pill.is-active{border-color:rgba(74,222,128,.35);background:var(--moov-btn-success-soft);color:#86efac}
+.moov-admin-pill.is-admin{border-color:rgba(230,9,20,.45);background:var(--moov-btn-danger-soft);color:#ff8a8a}
+.moov-admin-pill.is-danger{border-color:rgba(230,9,20,.45);background:var(--moov-btn-danger-soft);color:#ffb3b8}
+.moov-admin-meta{display:block;color:var(--text-2,#aaa);font-size:13px;line-height:1.5;overflow-wrap:break-word}
+.moov-admin-request{color:#fbbf24;font-weight:600}
+.moov-admin-row .moov-admin-invite-code{color:#fff;font-size:26px;font-weight:800;letter-spacing:.28em;line-height:1.25;white-space:nowrap}
+.moov-admin-invite-hidden{color:var(--text-2,#aaa);font-size:14px;line-height:1.4}
+.moov-admin-row-actions{display:flex;align-items:center;gap:6px;flex:none;margin-left:auto}
+.moov-admin-icon-btn{flex:none;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+/* Menu de 3 pontos dos cartões: pop-up preso ao body, acima do
+   modal grande (105) e abaixo dos diálogos de confirmação (1300).
+   Largura contida na tela do celular; lista longa rola dentro. */
+.moov-admin-menu{position:fixed;z-index:1250;min-width:240px;max-width:min(300px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow-y:auto;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#1c1c1c;color:#f5f5f5;box-shadow:0 24px 60px rgba(0,0,0,.65);box-sizing:border-box;animation:menu-in .16s ease-out}
+.moov-admin-menu-days{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px 10px;font-size:13px;color:var(--text-2,#aaa);border-bottom:1px solid rgba(255,255,255,.1);margin-bottom:6px}
+.moov-admin-menu-days select{min-height:40px;padding:6px 10px;border-radius:999px;border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:#fff;font:inherit}
+.moov-admin-menu-item{display:block;width:100%;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:15px;text-align:left;cursor:pointer;white-space:nowrap}
+.moov-admin-menu-item:hover,.moov-admin-menu-item:focus-visible{background:var(--moov-btn-bg-hover-soft)}
+.moov-admin-menu-item.is-primary{color:#ff6b72;font-weight:700}
+.moov-admin-menu-item.is-danger{color:#ff8a8a}
+/* Topo da aba de codigos: so o botao de criar, a direita. */
+.moov-admin-create-row{display:flex;justify-content:flex-end;margin:2px 0 10px}
+/* Código recém-criado: destaque que desvanece sozinho. */
+.moov-admin-row.is-new{animation:moov-admin-new 4.2s ease-out forwards}
+@keyframes moov-admin-new{0%,55%{border-color:#e50914;background:rgba(229,9,20,.14);box-shadow:0 0 0 1px #e50914}100%{border-color:rgba(255,255,255,.07);background:rgba(255,255,255,.04);box-shadow:none}}
+/* Estado vazio/erro centrado, igual Mensagens. */
+.moov-admin-empty{display:grid;justify-items:center;text-align:center;padding:56px 20px;color:#cfcfcf}
+.moov-admin-empty-icon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 18px;border-radius:50%;background:rgba(255,255,255,.07);color:#cfcfcf}
+.moov-admin-empty h2{margin:0;font-size:18px}
+.moov-admin-empty p{margin:8px 0 0;color:var(--text-2,#aaa);font-size:14px;line-height:1.5}
+/* Loading skeleton do painel: mesmo shimmer de Mensagens. */
+.moov-admin-skel-tabs{display:flex;gap:6px;padding:10px 0 6px;margin-bottom:8px}
+.moov-admin-skel-line{display:block;border-radius:8px;background:linear-gradient(100deg,rgba(255,255,255,.05) 40%,rgba(255,255,255,.11) 50%,rgba(255,255,255,.05) 60%);background-size:200% 100%;animation:moov-admin-shimmer 1.3s infinite}
+@keyframes moov-admin-shimmer{to{background-position:-200% 0}}
+.moov-admin-skel-tab{width:110px;height:40px;border-radius:999px}
+.moov-admin-skel-tab.is-wide{width:190px}
+.moov-admin-skel-create{display:flex;justify-content:flex-end;margin:2px 0 10px}
+.moov-admin-skel-btn{width:140px;height:44px;border-radius:999px}
+.moov-admin-skel-grid{display:grid;gap:10px;margin-top:6px}
+@media(min-width:1100px){.moov-admin-skel-grid{grid-template-columns:1fr 1fr}}
+.moov-admin-skel-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid rgba(255,255,255,.07);border-radius:16px;background:rgba(255,255,255,.04)}
+.moov-admin-skel-avatar{flex:none;width:46px;height:46px;border-radius:50%}
+.moov-admin-skel-main{flex:1;min-width:0;display:grid;gap:8px}
+.moov-admin-skel-name{height:15px;width:46%}
+.moov-admin-skel-meta{height:12px;width:74%}
+.moov-admin-skel-dots{flex:none;width:40px;height:40px;border-radius:50%}
+@media(prefers-reduced-motion:reduce){.moov-admin-menu{animation:none}.moov-admin-row.is-new{animation-duration:.01s}.moov-admin-skel-line{animation:none}}
+.moov-admin-error{margin:0;padding:11px 14px;border:1px solid rgba(229,9,20,.55);border-radius:12px;background:rgba(229,9,20,.12);color:#ffb3b8;font-size:14px;line-height:1.5}
+@media(max-width:820px){
+  .moov-admin-page-inner{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+  .moov-admin-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 64px 2px 16px}
+  #moov-admin-body{padding:4px 16px 0}
+  .moov-admin-tabs{gap:4px}
+  .moov-admin-tabs [role="tab"]{flex:1 1 0;min-width:0;gap:5px;padding:0 8px;font-size:13px}
+  .moov-admin-tab-count{margin-left:auto}
+  .moov-admin-tab-count{min-width:20px;padding:1px 6px;font-size:11.5px}
+  .moov-admin-row{padding:12px 14px;gap:12px}
+  .moov-admin-avatar{width:42px;height:42px;font-size:15px}
+  .moov-admin-skel-avatar{width:42px;height:42px}
+  .moov-admin-empty{padding:44px 16px}
+}
+
+/* Modal de autenticação (login/cadastro/recuperar): variante
+   exclusiva e larga. No PC é um cartão
+   largo: ilustração grande à esquerda, divisor vertical e
+   formulário proporcional à direita. No telefone, só o formulário
+   centrado, sem ilustração. */
+#moov-auth-global{position:fixed;inset:0;z-index:1200;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;overflow:auto}
+.moov-auth-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)}
+#moov-auth-global .moov-auth-modal{position:relative;flex:none;width:min(1180px,calc(100vw - 48px));max-width:none;margin:auto;padding:0;border:1px solid rgba(255,255,255,.1);border-radius:24px;background:#141414;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.65);overflow:hidden;font-family:inherit;box-sizing:border-box}
+.moov-auth-x{position:absolute;top:12px;right:12px;z-index:2;width:44px;height:44px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.moov-auth-modal .tv-auth-grid{display:grid;grid-template-columns:minmax(0,1.25fr) 1px minmax(340px,.8fr);align-items:stretch;min-height:min(600px,calc(100dvh - 48px))}
+.moov-auth-modal .tv-auth-art{display:flex;align-items:center;justify-content:center;padding:clamp(28px,3.5vw,48px);background:radial-gradient(120% 120% at 30% 40%,#202020 0%,#141414 70%)}
+.moov-auth-modal .tv-auth-art img{width:100%;min-width:min(420px,100%);max-width:560px;height:auto;display:block;border-radius:18px}
+.moov-auth-modal .tv-auth-divider{background:rgba(255,255,255,.28);margin:48px 0}
+.moov-auth-modal .tv-auth-panel{display:flex;flex-direction:column;justify-content:center;padding:clamp(36px,4vw,56px) clamp(32px,3.5vw,52px)}
+.moov-auth-modal .tv-auth-panel>*{width:100%;max-width:420px;margin-left:auto;margin-right:auto}
+.moov-auth-modal h1{margin-top:0;margin-bottom:26px;font-size:clamp(26px,3vw,34px);font-weight:800;letter-spacing:-.02em;text-align:center}
+.moov-auth-modal form{display:grid;gap:18px;margin-top:0;margin-bottom:0}
+.moov-auth-modal .tv-field{position:relative;display:block}
+.moov-auth-modal .tv-field>span{position:absolute;top:-9px;left:12px;padding:0 6px;background:linear-gradient(180deg,#141414 50%,var(--moov-input-bg) 50%);font-size:13px;font-weight:700;z-index:1}
+.moov-auth-modal .tv-field input{width:100%;box-sizing:border-box;min-height:52px;border-radius:var(--moov-input-radius);border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:#fff;padding:0 44px 0 16px;font:inherit;font-size:16px}
+.moov-auth-modal .tv-field input::placeholder{color:var(--moov-input-placeholder)}
+.moov-auth-modal .tv-field input:disabled{opacity:.5}
+.moov-auth-modal .tv-field-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:rgba(255,255,255,.75);cursor:pointer;display:grid;place-items:center}
+.moov-auth-modal .tv-auth-submit{display:inline-flex;align-items:center;justify-content:center;gap:8px;justify-self:center;min-width:min(220px,100%);min-height:50px;margin-top:6px;padding:0 34px;border:0;border-radius:9px;background:#e50914;color:#fff;font:inherit;font-size:16px;font-weight:700;cursor:pointer}
+.moov-auth-modal .tv-auth-submit:hover:not(:disabled){background:#f6121d}
+.moov-auth-modal .tv-auth-submit:disabled{opacity:.55}
+.moov-auth-modal .tv-auth-switch{margin-top:22px;margin-bottom:0;text-align:center;color:rgba(255,255,255,.72);font-size:15px}
+.moov-auth-modal .tv-auth-link{border:0;background:none;padding:4px 2px;font:inherit;font-weight:700;color:#1f8fff;cursor:pointer;min-height:44px}
+.moov-auth-modal .tv-auth-forgot{justify-self:center;color:rgba(255,255,255,.72);font-weight:400;font-size:14.5px}
+.moov-auth-modal .tv-auth-note{margin-top:16px;margin-bottom:0;text-align:center;color:rgba(255,255,255,.6);font-size:13.5px;line-height:1.55}
+.moov-auth-modal .tv-auth-error{margin-top:0;margin-bottom:0;padding:11px 14px;border:1px solid rgba(229,9,20,.55);border-radius:10px;background:rgba(229,9,20,.12);color:#ffb3b8;font-size:14px;text-align:center}
+.moov-auth-modal .tv-auth-guest{margin-top:18px;text-align:center}
+.moov-auth-modal .tv-btn{min-height:44px;padding:0 20px;border-radius:999px;border:1px solid rgba(255,255,255,.25);background:var(--moov-btn-bg);color:#fff;font:inherit;font-weight:700;cursor:pointer}
+@media(max-width:860px){
+  #moov-auth-global{padding:14px}
+  #moov-auth-global .moov-auth-modal{width:min(440px,100%);border-radius:20px}
+  .moov-auth-modal .tv-auth-grid{grid-template-columns:1fr;min-height:0}
+  .moov-auth-modal .tv-auth-art,.moov-auth-modal .tv-auth-divider{display:none}
+  .moov-auth-modal .tv-auth-panel{padding:34px 26px 30px}
+}
+@media(max-width:420px){
+  .moov-auth-modal .tv-auth-panel{padding:30px 20px 26px}
+  .moov-auth-modal .tv-auth-submit{min-width:min(200px,80%)}
+}
+
+/* Miniplayer flutuante: musica tocando com o TV aberto. Cartao
+   arrastavel por toda a tela (mouse e toque), capa, fechar no
+   topo e voltar/pausar/pular abaixo da capa. Acima das telas e
+   das paginas globais, abaixo de menu/login/toast. */
+#moov-miniplayer{position:fixed;right:16px;bottom:calc(var(--bottomnav-h,64px) + var(--safe-bottom,0px) + 80px);z-index:95;width:208px;padding:8px 12px 12px;border:1px solid rgba(255,255,255,.16);border-radius:22px;background:rgba(18,18,18,.88);backdrop-filter:blur(16px) saturate(1.3);-webkit-backdrop-filter:blur(16px) saturate(1.3);box-shadow:0 24px 60px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.08);color:#f5f5f5;box-sizing:border-box;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;overflow:hidden;animation:moov-mini-in .28s cubic-bezier(.2,.9,.3,1.2)}
+#moov-miniplayer::before{content:"";position:absolute;inset:-40px;background-image:var(--mini-cover,none);background-size:cover;background-position:center;filter:blur(36px) saturate(1.6);opacity:.45;pointer-events:none}
+#moov-miniplayer::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.18),rgba(10,10,10,.72) 78%);pointer-events:none}
+#moov-miniplayer>*:not(.moov-mini-close){position:relative;z-index:1}
+#moov-miniplayer[hidden]{display:none}
+#moov-miniplayer.is-dragging{cursor:grabbing;animation:none}
+@keyframes moov-mini-in{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.moov-mini-close{position:absolute;top:8px;right:8px;z-index:2;width:30px;height:30px;border:1px solid var(--moov-btn-border);border-radius:50%;background:var(--moov-btn-on-media-bg);backdrop-filter:blur(6px);color:#fff;cursor:pointer;display:grid;place-items:center;opacity:0;transition:opacity .18s,background .18s}
+#moov-miniplayer:hover .moov-mini-close,#moov-miniplayer:focus-within .moov-mini-close{opacity:1}
+@media(hover:none){.moov-mini-close{opacity:.85}}
+.moov-mini-close:hover{background:var(--moov-btn-on-media-strong)}
+.moov-mini-cover-wrap{position:relative;width:100%;aspect-ratio:1;border-radius:14px;overflow:hidden;background:#262626;display:grid;place-items:center;color:rgba(255,255,255,.5);box-shadow:0 12px 28px rgba(0,0,0,.5)}
+.moov-mini-cover{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.moov-mini-eq{position:absolute;left:10px;bottom:10px;display:flex;align-items:flex-end;gap:2.5px;height:14px;padding:5px 7px;border-radius:999px;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);opacity:0;transition:opacity .2s}
+.moov-mini-eq i{width:3px;height:5px;border-radius:2px;background:#fff}
+#moov-miniplayer.is-playing .moov-mini-eq{opacity:1}
+#moov-miniplayer.is-playing .moov-mini-eq i{animation:moov-mini-eq .9s ease-in-out infinite}
+#moov-miniplayer.is-playing .moov-mini-eq i:nth-child(2){animation-delay:.25s}
+#moov-miniplayer.is-playing .moov-mini-eq i:nth-child(3){animation-delay:.5s}
+@keyframes moov-mini-eq{0%,100%{height:5px}50%{height:13px}}
+.moov-mini-title{margin:12px 2px 0;font-size:15px;font-weight:700;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.moov-mini-artist{margin:3px 2px 0;font-size:12.5px;color:rgba(255,255,255,.68);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.moov-mini-controls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:12px}
+/* Identicos aos da barra do Music no PC (styles.css, #bar-controls):
+   voltar/avancar preenchidos e tocar/pausar branco com icone preto. */
+.moov-mini-controls button{width:36px;height:36px;border:0;border-radius:50%;background:transparent;color:#b3b3b3;cursor:pointer;display:grid;place-items:center;line-height:0;transition:color .15s,transform .1s}
+.moov-mini-controls button svg{display:block;width:22px;height:22px;fill:currentColor}
+.moov-mini-controls button:hover{color:#fff;transform:scale(1.06)}
+.moov-mini-controls button:active{transform:scale(.94)}
+.moov-mini-controls button:focus-visible,.moov-mini-close:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.moov-mini-controls [data-mini="play"]{background:var(--moov-btn-white-bg);color:#000;box-shadow:none}
+.moov-mini-controls [data-mini="play"] svg{width:20px;height:20px;fill:#000}
+.moov-mini-controls [data-mini="play"]:hover{background:var(--moov-btn-white-bg);color:#000;transform:scale(1.07)}
+@media(min-width:1024px){#moov-miniplayer{bottom:80px}}
+@media(prefers-reduced-motion:reduce){#moov-miniplayer{animation:none}#moov-miniplayer.is-playing .moov-mini-eq i{animation:none;height:9px}.moov-mini-controls button{transition:none}}
+
+/* Nav global do topo (ideia 1): solida e translucida nas paginas
+   comuns, transparente so sobre o backdrop dos detalhes do TV;
+   so o simbolo, links de secao com sublinhado vermelho
+   no ativo, busca em pilula translucida com atalho, alternador
+   TV/Music a direita, envelope e avatar sem setinha.
+   Um codigo so para Music e TV; ao rolar, fundo escuro
+   translucido com blur para nunca ficar ilegivel. */
+@media(min-width:1024px){
+  #topnav{position:relative;z-index:70;gap:20px;
+    /* Respiro lateral unico nos dois apps: a nav e uma so, entao
+       logo e avatar ficam sempre na mesma posicao ao alternar
+       Music/TV, com espaco confortavel das bordas. */
+    padding-left:max(24px,env(safe-area-inset-left,0px));
+    padding-right:max(24px,env(safe-area-inset-right,0px));
+    background:rgba(10,10,10,.92);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    transition:background .25s ease}
+  /* Imersivo: so a pagina de detalhes do TV sobe atras da nav
+     transparente. Paginas globais abertas por cima (Mensagens,
+     Painel do administrador) voltam ao fundo solido, sem faixa
+     de backdrop vazando atras da barra. */
+  body.moov-nav-immersive #topnav{
+    background:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,0));
+    backdrop-filter:none;-webkit-backdrop-filter:none}
+  body.moov-nav-scrolled #topnav,
+  body:has(#moov-messages-page) #topnav,
+  body:has(#moov-admin-panel) #topnav,
+  body:has(#moov-profile-page) #topnav{background:rgba(10,10,10,.92);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+  body.moov-nav-immersive[data-moov-app="tv"] #moov-tv-screen{top:0!important}
+  #topnav .logo{display:flex;align-items:center;gap:9px;padding:4px 0;color:#fff}
+  #topnav .logo-img{height:26px;width:auto;aspect-ratio:auto}
+  .moov-top-links{display:flex;align-items:center;gap:clamp(14px,1.6vw,26px);flex:none}
+  .moov-top-links[hidden]{display:none}
+  .moov-top-link{position:relative;min-height:44px;padding:10px 2px;border:0;background:none;
+    color:rgba(255,255,255,.78);font:inherit;font-size:15px;font-weight:600;cursor:pointer;white-space:nowrap}
+  .moov-top-link:hover{color:#fff}
+  .moov-top-link.is-active{color:#fff}
+  .moov-top-link.is-active::after{content:"";position:absolute;left:2px;right:2px;bottom:4px;
+    height:2px;border-radius:2px;background:#e50914}
+  #topnav #top-home{width:46px;height:46px;min-height:46px;flex:none;border-radius:50%;box-sizing:border-box;
+    display:grid;place-items:center;color:rgba(255,255,255,.55);cursor:pointer;
+    transition:color .15s,background .15s,border-color .15s
+    background:var(--moov-btn-bg-subtle);border:1px solid rgba(255,255,255,.22);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #topnav #top-home:hover{color:#fff;background:var(--moov-btn-bg);border-color:rgba(255,255,255,.38)}
+  /* Ativo com o mesmo fundo/borda da busca: home e busca sao um
+     par visual, sem um mais claro que o outro. */
+  #topnav #top-home.is-active{color:#fff;background:var(--moov-btn-bg-subtle);border-color:rgba(255,255,255,.22)}
+  /* Conjunto home + busca centrado de verdade na janela,
+     sem empurrar links nem alternador. */
+  #topnav .topbar-center{position:absolute;left:50%;top:50%;
+    transform:translate(-50%,-50%);flex:none;min-width:0;width:auto;
+    display:flex;justify-content:center;align-items:center;gap:10px}
+  #topnav #top-search{width:400px;flex:none;height:46px;min-height:46px;
+    box-sizing:border-box;padding:0 6px 0 16px;
+    background:var(--moov-input-bg);border:1px solid var(--moov-input-border);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #topnav #top-search:hover{border-color:rgba(255,255,255,.32)}
+  #topnav #top-search:focus-within{border-color:rgba(255,255,255,.55);background:rgba(0,0,0,.45)}
+  #topnav #top-search-input{height:44px;font-size:14.5px;font-weight:500;color:#fff}
+  #topnav #top-search-input::placeholder{color:var(--moov-input-placeholder)}
+  .top-search-kbd{flex:none;font:inherit;font-size:11px;font-weight:600;color:rgba(255,255,255,.75);
+    border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:3px 7px;
+    background:rgba(255,255,255,.06)}
+  #topnav #top-search:has(#top-search-clear:not([hidden])) .top-search-kbd{display:none}
+  #topnav #search-suggestions{left:56px;right:0}
+  /* Grupo da direita encostado na borda: o alternador empurra
+     envelope e avatar para o canto (o centro home+busca e
+     absoluto, entao sem este auto o grupo fica colado nos links
+     e sobra um vao enorme a direita). */
+  #topnav .moov-switch{margin-left:auto;background:var(--moov-btn-bg);
+    border:1px solid rgba(255,255,255,.16);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+  #topnav .moov-switch button{display:flex;align-items:center;justify-content:center;padding:0 18px;font-size:14.5px}
+  #topnav .moov-msg-btn{margin-left:-8px;color:#fff}
+  /* Envelope sempre preenchido (sem alternar com o contorno).
+     Selo de conversas não lidas no canto superior direito. */
+  .moov-msg-btn{position:relative;color:#fff}
+  .moov-msg-btn:hover{color:#fff}
+  .moov-msg-btn.is-active{color:#fff}
+  .moov-msg-badge{position:absolute;top:1px;right:1px;min-width:16px;height:16px;
+    padding:0 4px;border-radius:999px;background:var(--moov-btn-primary-bg);color:#fff;
+    font-size:10px;font-weight:600;line-height:16px;text-align:center;
+    box-sizing:border-box;pointer-events:none}
+  /* Baixar app imediatamente à esquerda do Social, com respiro
+     do alternador (nada de margem negativa colando os dois). */
+  #topnav .nav-download{margin:0}
+  body.is-web #topnav .nav-download{margin-left:0}
+  /* Sem setinha no avatar; junto do envelope (grupo da direita
+     compacto, ~12px entre alternador, envelope e perfil). */
+  #topnav #top-user{width:34px;min-width:34px;padding:0;margin-left:-8px;display:flex;align-items:center;justify-content:center;color:#fff}
+  #topnav #top-user .moov-account-avatar{width:34px;height:34px}
+}
+@media(min-width:1024px) and (max-width:1500px){
+  #topnav #top-search{width:340px}
+}
+@media(min-width:1024px) and (max-width:1279px){
+  .moov-top-links{gap:14px}
+  .moov-top-link{font-size:14px}
+  .top-search-kbd{display:none}
+  #topnav #top-search{width:280px}
+  /* Janela estreita: o centro sai do absoluto e ocupa o espaco
+     entre links e grupo da direita, sem sobrepor nenhum dos
+     dois; a busca encolhe junto se faltar largura. */
+  #topnav .topbar-center{position:static;transform:none;flex:1 1 auto;min-width:0}
+  #topnav #top-search{flex:0 1 280px;min-width:0}
+  #topnav .moov-switch{width:168px}
+  #topnav .moov-switch button{padding:0 12px}
+}
+@media(min-width:1024px) and (max-width:1150px){
+  #topnav #top-search{width:230px}
+}
+
+/* Foco padrao unico do Moov (TV, Music, Mensagens, login,
+   configuracoes): campo focado so clareia a borda e ganha um
+   halo neutro discreto — sem anel duplo branco+vermelho, que
+   vinha de regras de foco empilhadas (outline branco de uma
+   folha + sombra vermelha de outra). Foco de teclado em
+   botoes/links continua visivel, num contorno so. As buscas
+   do topo nao mudam: o campo interno delas nao tem borda. */
+input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="color"]):not([type="hidden"]):focus,
+select:focus,textarea:focus{
+  outline:none!important;
+  border-color:rgba(255,255,255,.55)!important;
+  box-shadow:0 0 0 3px rgba(255,255,255,.12)!important}
+.tv-searchbox input:focus,#top-search input:focus,
+.tv-live-search input:focus,.tv-diary-search input:focus{
+  border-color:transparent!important;box-shadow:none!important}
+.tv-searchbox:focus-within,.tv-diary-search:focus-within{
+  outline:none!important;border-color:rgba(255,255,255,.55)!important;
+  box-shadow:0 0 0 3px rgba(255,255,255,.12)!important}
+button:focus-visible,a:focus-visible,summary:focus-visible,
+[tabindex]:focus-visible,input[type="checkbox"]:focus-visible,
+input[type="radio"]:focus-visible{
+  outline:2px solid rgba(255,255,255,.85);outline-offset:2px}
+@media(forced-colors:active){
+  input:focus,select:focus,textarea:focus,button:focus-visible,
+  a:focus-visible,summary:focus-visible{
+    outline:3px solid Highlight!important;outline-offset:2px;box-shadow:none!important}}
+
+/* Modal "Novo grupo" (modal padrao): nome, amigos e acoes com
+   respiro entre si; texto auxiliar nunca grudado no campo. */
+.moov-group-form,.moov-friend-form{display:grid;gap:16px}
+.moov-group-label{margin:0;color:var(--text-2,#aaa);font-size:13px;font-weight:700}
+.moov-group-members{display:flex;flex-wrap:wrap;gap:8px}
+/* Chip de amigo sem checkbox (3.304.30): avatar a esquerda do
+   nome; selecionado pelo visual (fundo/borda vermelhos e um
+   check discreto que so aparece marcado). Botao de verdade,
+   com aria-pressed, entao teclado funciona igual. */
+.moov-member-chip{display:inline-flex;align-items:center;gap:9px;min-height:44px;
+  padding:6px 14px 6px 7px;border-radius:999px;background:var(--moov-btn-bg);
+  border:1px solid rgba(255,255,255,.12);color:#eee;font:inherit;font-size:14px;
+  font-weight:600;cursor:pointer;text-align:left}
+.moov-member-chip:hover{background:var(--moov-btn-bg-hover-soft);color:#fff}
+.moov-member-chip .tv-msg-avatar{flex:none;width:30px;height:30px;overflow:hidden;font-size:12px}
+.moov-member-chip .tv-msg-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.moov-member-chip-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.moov-member-check{flex:none;display:none;place-items:center;width:20px;height:20px;
+  border-radius:50%;background:#e60914;color:#fff}
+.moov-member-chip.is-selected,.moov-member-row.is-selected{
+  background:var(--moov-btn-danger-soft);border-color:rgba(230,9,20,.6);color:#fff}
+.moov-member-chip.is-selected .moov-member-check,
+.moov-member-row.is-selected .moov-member-check{display:grid}
+.moov-member-chip:focus-visible,.moov-member-row:focus-visible{
+  outline:2px solid #e60914;outline-offset:2px}
+.moov-group-empty{display:block;line-height:1.55;color:var(--text-2,#aaa)}
+/* Modal "Membros do grupo": lista em linhas com avatar e
+   selecao clara (fundo/borda quando marcado). */
+.moov-members-list{display:grid;gap:8px;max-height:min(46vh,420px);overflow-y:auto;padding-right:2px}
+.moov-member-row{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:8px 14px;
+  border-radius:14px;background:var(--moov-btn-bg-subtle);color:#eee;font:inherit;
+  border:1px solid rgba(255,255,255,.1);cursor:pointer;text-align:left}
+.moov-member-row:hover{background:var(--moov-btn-bg);color:#fff}
+.moov-member-row .tv-msg-avatar{flex:none;width:36px;height:36px;overflow:hidden}
+.moov-member-row .tv-msg-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.moov-member-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.moov-members-count{margin:0;color:var(--text-2,#aaa);font-size:13px}
+/* Modal "Novo amigo": codigo do proprio usuario abaixo do campo,
+   no mesmo padrao do bloco "Seu codigo" da aba Amigos (rotulo
+   pequeno, codigo em destaque, copiar so com icone), discreto
+   para nao competir com o campo de adicionar. */
+.moov-own-code{display:grid;gap:8px;margin:0;padding-top:16px;min-width:0;
+  border-top:1px solid rgba(255,255,255,.1)}
+.moov-own-code-label{color:#a8a8a8;font-size:12px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase}
+.moov-own-code-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-width:0}
+.moov-own-code-value{font-size:26px;font-weight:800;letter-spacing:.28em;
+  line-height:1;color:#fff;margin-right:2px}
+.moov-own-code-btn{margin:0;display:grid;place-items:center;width:36px;height:36px;
+  min-height:36px;padding:0;flex:none;border-radius:999px;
+  font:inherit;cursor:pointer}
+.moov-group-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:4px}
+@media(max-width:640px){
+  .moov-group-actions{flex-wrap:wrap}
+  .moov-group-actions>*{flex:1 1 auto}
+}
+
+/* Trava de membro + diálogo de confirmação do painel: cartão
+   centrado sobre o app, mesmo padrão visual do login. */
+.moov-member-gate,.moov-dialog-backdrop{position:fixed;inset:0;z-index:1300;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(0,0,0,.88);backdrop-filter:blur(10px)}
+.moov-member-card,.moov-dialog-card{width:min(440px,100%);padding:28px;border:1px solid rgba(255,255,255,.1);border-radius:20px;background:#141414;color:#fff;box-shadow:0 30px 80px rgba(0,0,0,.65);box-sizing:border-box}
+.moov-member-card h2,.moov-dialog-card h2{margin:0 0 12px;font-size:22px;letter-spacing:-.02em}
+.moov-member-card p,.moov-dialog-card p{margin:0 0 14px;color:#cfcfcf;font-size:15px;line-height:1.55}
+.moov-member-pending{color:#fff}
+.moov-member-actions,.moov-dialog-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.moov-member-btn,.moov-dialog-btn{flex:1 1 auto;min-height:48px;padding:10px 18px;border-radius:999px;cursor:pointer;font:inherit}
+.moov-member-btn-primary,.moov-dialog-btn-primary{font-weight:700}
+.moov-member-btn:disabled,.moov-dialog-btn:disabled{opacity:.55;cursor:default}
+.moov-member-error,.moov-dialog-error{margin-top:14px}
+.moov-dialog-card{position:relative}
+.moov-dialog-x{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.moov-dialog-card .moov-admin-form{grid-template-columns:1fr 1fr;margin-bottom:0;gap:14px 12px}
+.moov-dialog-card .moov-admin-form label{grid-column:1/-1;margin-bottom:0}
+.moov-dialog-card .moov-admin-form label.moov-admin-field-half{grid-column:auto}
+@media(max-width:460px){.moov-dialog-card .moov-admin-form label.moov-admin-field-half{grid-column:1/-1}}
+.moov-dialog-card .moov-dialog-actions{margin-top:4px}
+.moov-admin-dialog{width:min(480px,100%);border-radius:22px;padding:26px}
+.moov-admin-dialog h2{padding-right:44px}
+.moov-admin-dialog .moov-dialog-actions .moov-dialog-btn{flex:1 1 0}
+.moov-dialog-card label{display:grid;gap:6px;font-size:14px;margin-bottom:8px}
+.moov-dialog-card input,.moov-dialog-card select{width:100%;min-height:48px;padding:10px 14px;font-size:16px;border-radius:var(--moov-input-radius);border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:inherit;box-sizing:border-box}
+.moov-admin-days{flex:none;min-height:44px;padding:8px 10px;border-radius:999px;border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:inherit;font:inherit}
+/* Senha do painel: conteudo centrado no modal, campo e botao
+   alinhados na mesma largura. */
+.moov-admin-reauth-wrap{display:grid;place-items:center;min-height:min(580px,calc(100dvh - 240px));padding:24px 0}
+.moov-admin-reauth{width:min(400px,100%);display:grid;gap:14px;justify-items:stretch;text-align:center}
+.moov-admin-reauth-icon{display:grid;place-items:center;width:72px;height:72px;margin:0 auto 2px;border-radius:50%;background:rgba(255,255,255,.07);color:#cfcfcf}
+.moov-admin-reauth h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.moov-admin-reauth .moov-admin-note{margin:-6px 0 4px}
+.moov-admin-reauth label{display:grid;gap:6px;font-size:14px;text-align:left}
+.moov-admin-reauth input{width:100%;min-height:52px;padding:10px 16px;font-size:16px;border-radius:var(--moov-input-radius);border:1px solid var(--moov-input-border);background:var(--moov-input-bg);color:inherit;box-sizing:border-box}
+.moov-admin-reauth .moov-admin-btn-primary{width:100%;min-height:50px;justify-self:stretch}
+@media(max-width:640px){.moov-member-gate,.moov-dialog-backdrop{padding:16px}.moov-member-card,.moov-dialog-card{padding:22px}}
+
+/* Modal "Imagem do grupo": previa circular grande, escolher
+   arquivo como botao; mesmo padrao dos outros modais. */
+.moov-group-image-preview{display:grid;place-items:center;width:148px;height:148px;
+  margin:4px auto 0;border-radius:50%;overflow:hidden;
+  background:linear-gradient(135deg,#e60914,#7a0a10);color:#fff}
+.moov-group-image-preview img{width:100%;height:100%;object-fit:cover;display:block}
+.moov-group-image-preview .tv-msg-avatar{width:100%;height:100%;background:none}
+.moov-group-image-pick{display:inline-flex;align-items:center;justify-content:center;
+  gap:8px;min-height:46px;padding:0 20px;border-radius:999px;cursor:pointer;
+  justify-self:center}
+.moov-group-image-pick:focus-within{outline:2px solid #e60914;outline-offset:2px}
+
+/* Area segura do celular nos modais (3.304.38): com o modal
+   grande em 100% da tela no mobile (3.304.36), titulo, X e
+   botoes precisam ficar abaixo da barra de status/notch e a
+   base (composer, fim das listas) acima da barra de gestos.
+   env(safe-area-inset-*) so vale com viewport-fit=cover, que
+   os tres index.html ja trazem. A 3.304.36 cobria topo/base
+   em retrato; faltavam os insets laterais (notch em paisagem)
+   e a paisagem de telefone largo (>820px), onde o modal ainda
+   tinha margem. Este bloco fecha os dois, nos dois modais
+   (Mensagens e painel) e nos modais internos. Se o sistema
+   nao sobrepoe a barra (webview abaixo dela), os insets vem
+   zerados e nada muda — sem espaco duplicado. */
+@media(max-width:820px),(orientation:landscape) and (max-height:540px){
+  .moov-bigmodal-backdrop{padding:0}
+  .moov-bigmodal-window{width:100vw;height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .moov-bigmodal-x{top:calc(12px + env(safe-area-inset-top,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+  /* Laterais: a pagina inteira recua do notch; cabecalhos e X
+     mantem o alinhamento porque a reserva de 60px e o X somam
+     o mesmo inset direito. */
+  #moov-messages-page{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .moov-bigmodal-window #moov-messages-page .tv-msg-side-head,
+  .moov-bigmodal-window #moov-messages-page .tv-msg-page-skel .tv-msg-side-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 60px 12px 16px}
+  .moov-bigmodal-window #moov-messages-page .tv-msg-thread-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding-top:calc(11px + env(safe-area-inset-top,0px));padding-right:60px}
+  .moov-bigmodal-window #moov-messages-page .tv-msg-composer{margin-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  .moov-bigmodal-window #moov-messages-page .tv-social{padding-bottom:calc(16px + env(safe-area-inset-bottom,0px))}
+  #moov-admin-panel{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .moov-admin-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding-top:calc(12px + env(safe-area-inset-top,0px));padding-right:64px}
+  .moov-admin-page-inner{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+  .moov-bigmodal-window #moov-profile-page{--g:16px;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+  .moov-bigmodal-window #moov-profile-page .moov-profile-head{min-height:calc(64px + env(safe-area-inset-top,0px));padding:calc(12px + env(safe-area-inset-top,0px)) 64px 2px 16px}
+  #moov-profile-page .tv-main{padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+  .moov-profile-skel{padding:calc(18px + env(safe-area-inset-top,0px)) 16px 0}
+  /* Modais internos (novo amigo/grupo, criar codigo etc.):
+     o cartao mantem a margem, mas nunca sob a barra/notch. */
+  #modal-backdrop{padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
+  #modal{max-height:min(calc(86dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)),720px)}
+  .moov-admin-menu{max-height:calc(100dvh - 16px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))}
+}
+
+/* Responsividade do Perfil no mobile (3.304.42): a linha da
+   conta e os cartoes espremiam nome/e-mail e o texto do codigo
+   em coluna estreita. Nome/e-mail ganham largura de leitura e
+   as acoes (Sair + 3 pontos) quebram para baixo, alinhadas a
+   direita; Membro e codigo empilham em uma coluna e, dentro do
+   cartao, o texto tambem tem largura minima — codigo/copiar (e
+   Pedir renovacao) descem para a linha de baixo em tela bem
+   estreita, sem espremer. Mesmo padrao no painel: texto do
+   cartao com largura minima e acoes quebrando para baixo.
+   Mensagens conferido: lista/conversa ja quebram sem espremer. */
+@media(max-width:820px){
+  #moov-profile-page .tv-account-row{gap:12px}
+  .moov-profile-account-name{flex:1 1 150px;margin-right:0}
+  .moov-profile-account-name small{overflow-wrap:anywhere}
+  .moov-profile-signout{margin-left:auto}
+  .moov-profile-grid,.moov-profile-skel-cards{grid-template-columns:1fr}
+  .moov-profile-card{flex-wrap:wrap}
+  .moov-profile-card-main{flex:1 1 170px}
+  .moov-profile-code{margin-left:auto}
+  .moov-profile-card .tv-btn{margin-left:auto}
+  .moov-profile-card .moov-profile-copy{margin-left:0}
+  .moov-admin-row{flex-wrap:wrap}
+  .moov-admin-row-main{flex:1 1 200px}
+  .moov-admin-row-actions{margin-left:auto}
+}

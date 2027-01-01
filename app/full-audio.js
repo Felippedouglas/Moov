@@ -126,35 +126,79 @@ export async function fetchFullAudio(videoId, { fetchJson, fetchRange, hosts = I
 // só depois de 8 s e com range de 64 KiB. Falhou de vez, o erro
 // carrega o parcial já baixado para o resgate retomar dali em vez
 // de recomeçar do zero (recomeçar era o que mantinha o teto).
+//
+// 3.304.70: os registros do aparelho mostraram o teto em
+// praticamente todo download (403 entre 1048576 e 1179648 bytes
+// nos quatro clientes, duas passadas) e o download demorava
+// minutos só repetindo cliente e espera antes de cair no HLS.
+// Agora: download puro (sem onChunk) busca ranges de 256 KiB em
+// paralelo (4 trabalhadores), sem respiro; 403 repetido no mesmo
+// offset já com ~1 MiB baixado é o teto — aborta na hora com o
+// parcial (error.capped) em vez de repetir os outros clientes e
+// a segunda passada, que os registros provaram não resetar nada.
+// Cliente que falha cedo (antes do teto) ainda passa o ponto
+// para o próximo, retomando do offset contíguo já baixado. Quem
+// toca enquanto baixa (onChunk) segue sequencial e ordenado,
+// com a mesma detecção rápida do teto.
+// 3.304.71: o teto, uma vez provado na sessão, é lembrado por
+// 12 h (só em memória). Reprodução, pré-carga e download vão
+// direto para o HLS paralelo sem tentar o direto faixa a faixa;
+// vencido o prazo, a próxima faixa retesta o direto uma vez.
+export const DIRECT_CAP_TTL_MS = 12 * 60 * 60 * 1000;
+let directCapUntil = 0;
+export function noteDirectCap(now = Date.now()) {
+  directCapUntil = now + DIRECT_CAP_TTL_MS;
+}
+export function directCapActive(now = Date.now()) {
+  return now < directCapUntil;
+}
+export function clearDirectCap() { directCapUntil = 0; }
+
 export const DOWNLOAD_CLIENTS = Object.freeze([
   "VISIONOS", "IOS", "ANDROID", "ANDROID_VR",
 ]);
 export const DIRECT_RANGE_BYTES = 128 * 1024;
 export const DIRECT_MIN_RANGE_BYTES = 32 * 1024;
+export const DIRECT_CAP_BYTES = 1024 * 1024;
+const DIRECT_PARALLEL_RANGE_BYTES = 256 * 1024;
+const DIRECT_PARALLEL_WORKERS = 4;
+
+const isRetryableHttp = (error) =>
+  /HTTP (403|429|5\d\d)/.test(String(error?.message || error));
 
 // Baixa a faixa inteira pelo link direto, cliente a cliente.
 // resolve(clientName) -> { ok, url, contentLength, mimeType, itag }
 // (parsePlayerResponse + clientName); fetchRange(url, start, end,
 // clientName) -> Uint8Array do trecho, já com o User-Agent fiel ao
-// cliente. Se um cliente recusar no meio (403), o próximo retoma do
-// offset já baixado — os bytes são do mesmo formato (mesmo total e
-// mesmo itag; divergiu, o cliente é descartado). `initial` retoma
-// de um parcial anterior { buffer, offset, total, mime, itag }.
-// Devolve { buffer, expectedBytes, mime, itag, source } ou lança
-// com o resumo das tentativas e `error.partial` (vai para a página
-// de bugs, não para o usuário).
+// cliente. Se um cliente recusar cedo, o próximo retoma do offset
+// já baixado — os bytes são do mesmo formato (mesmo total e mesmo
+// itag; divergiu, o cliente é descartado). `initial` retoma de um
+// parcial anterior { buffer, offset, total, mime, itag }. Sem
+// onChunk, os ranges vão em paralelo; com onChunk (toca enquanto
+// baixa), sequenciais e na ordem. Devolve { buffer,
+// expectedBytes, mime, itag, source } ou lança com o resumo das
+// tentativas, `error.partial` e `error.capped` quando foi o teto
+// de ~1 MiB (vai para a página de bugs, não para o usuário).
 export async function fetchDirectAudio({
   resolve, fetchRange, clients = DOWNLOAD_CLIENTS,
   rangeBytes = DIRECT_RANGE_BYTES, sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
   onChunk = null, initial = null, paceMs = 120,
 }) {
+  // Teto já aprendido nesta sessão: nem resolve nem busca range.
+  // Quem chamou vai direto para o HLS (error.capped).
+  if (directCapActive()) {
+    const learned = new Error("Download direto indisponível (teto de ~1 MiB já detectado nesta sessão).");
+    learned.capped = true;
+    learned.capLearned = true;
+    throw learned;
+  }
   const errors = [];
   let buffer = null;
   let total = 0;
   let mime = "audio/mp4";
   let mimeFull = mime; // com codecs: o MediaSource precisa deles
   let itag = null;
-  let offset = 0;
+  let offset = 0; // prefixo contíguo já baixado
   if (initial?.buffer?.length && initial.offset > 0 &&
       initial.total > initial.offset && initial.total <= MAX_AUDIO_BYTES) {
     total = initial.total;
@@ -178,97 +222,185 @@ export async function fetchDirectAudio({
       throw error;
     }
   }
-  let currentRange = rangeBytes;
-  for (let pass = 0; pass < 2; pass += 1) {
-    if (pass > 0) {
-      await sleep(8000);
-      currentRange = Math.min(currentRange, 64 * 1024);
+  let capped = false;
+  const adoptStream = (stream) => {
+    if (!stream?.ok || !stream.url || !stream.contentLength) {
+      throw new Error(stream?.status || "sem link");
     }
-    for (const clientName of clients) {
-      if (total && offset >= total) break;
-      let retries = 0;
-      try {
-        let stream = await resolve(clientName);
-        if (!stream?.ok || !stream.url || !stream.contentLength) {
-          throw new Error(stream?.status || "sem link");
-        }
-        if (stream.contentLength > MAX_AUDIO_BYTES) {
-          throw new Error("tamanho inválido");
-        }
-        if (!buffer) {
-          total = stream.contentLength;
-          mimeFull = String(stream.mimeType || mime);
-          mime = mimeFull.split(";")[0].trim();
-          itag = stream.itag ?? null;
-          buffer = new Uint8Array(total);
-        } else if (stream.contentLength !== total ||
-            (itag !== null && stream.itag !== null &&
-             stream.itag !== undefined && stream.itag !== itag)) {
-          throw new Error("formato diferente do já baixado");
-        }
-        while (offset < total) {
-          const end = Math.min(total, offset + currentRange) - 1;
-          let part;
-          try {
-            part = await fetchRange(stream.url, offset, end, clientName);
-          } catch (error) {
-            // 403/429/5xx no meio é teto de ritmo ou URL vencida:
-            // espera de verdade, diminui o range, resolve URL
-            // fresca do MESMO cliente e repete só este trecho do
-            // mesmo offset (trocar de cliente na hora multiplica
-            // pedidos ao player e piora o limite por IP). No
-            // máximo 2 repetições por cliente e passada.
-            if (!/HTTP (403|429|5\d\d)/.test(String(error?.message || error)) ||
-                retries >= 2) throw error;
-            retries += 1;
-            currentRange = Math.max(DIRECT_MIN_RANGE_BYTES,
-              Math.floor(currentRange / 2));
-            await sleep(2500 * retries);
-            const fresh = await resolve(clientName);
-            if (!fresh?.ok || !fresh.url || fresh.contentLength !== total ||
-                (itag !== null && fresh.itag !== null &&
-                 fresh.itag !== undefined && fresh.itag !== itag)) throw error;
+    if (stream.contentLength > MAX_AUDIO_BYTES) {
+      throw new Error("tamanho inválido");
+    }
+    if (!buffer) {
+      total = stream.contentLength;
+      mimeFull = String(stream.mimeType || mime);
+      mime = mimeFull.split(";")[0].trim();
+      itag = stream.itag ?? null;
+      buffer = new Uint8Array(total);
+    } else if (stream.contentLength !== total ||
+        (itag !== null && stream.itag !== null &&
+         stream.itag !== undefined && stream.itag !== itag)) {
+      throw new Error("formato diferente do já baixado");
+    }
+    return stream;
+  };
+  const sameFormat = (stream) => stream?.ok && stream.url &&
+    stream.contentLength === total &&
+    (itag === null || stream.itag === null ||
+     stream.itag === undefined || stream.itag === itag);
+
+  // Download puro: ranges em paralelo a partir do offset já
+  // baixado. Cada trabalhador pega o próximo range; o prefixo
+  // contíguo avança conforme os ranges pousam. 403 com o teto já
+  // atingido encerra tudo na hora (os outros ranges dariam o
+  // mesmo 403); falha isolada repete o range uma vez com URL
+  // fresca compartilhada, sem stampede de resoluções.
+  const downloadParallel = async (clientName, firstStream) => {
+    let stream = firstStream;
+    let freshPromise = null;
+    const freshStream = () => {
+      if (!freshPromise) {
+        freshPromise = resolve(clientName, { fresh: true })
+          .then((fresh) => {
+            if (!sameFormat(fresh)) throw new Error("link fresco inválido");
             stream = fresh;
-            continue;
+            return fresh;
+          })
+          .finally(() => { freshPromise = null; });
+      }
+      return freshPromise;
+    };
+    const size = Math.max(rangeBytes, DIRECT_PARALLEL_RANGE_BYTES);
+    const done = new Set();
+    let nextStart = offset;
+    let failure = null;
+    const worker = async () => {
+      while (!failure && !capped) {
+        const start = nextStart;
+        if (start >= total) return;
+        nextStart = Math.min(total, start + size);
+        const end = nextStart - 1;
+        let part;
+        try {
+          part = await fetchRange(stream.url, start, end, clientName);
+        } catch (error) {
+          if (!isRetryableHttp(error)) { failure = error; return; }
+          if (total > DIRECT_CAP_BYTES && start >= DIRECT_CAP_BYTES - size && offset >= DIRECT_CAP_BYTES - size) {
+            capped = true;
+            failure = error;
+            return;
           }
-          if (!part || part.length !== end - offset + 1) {
-            throw new Error("range incompleto");
+          try {
+            await sleep(600);
+            const fresh = await freshStream();
+            part = await fetchRange(fresh.url, start, end, clientName);
+          } catch (retryError) {
+            if (isRetryableHttp(retryError) && total > DIRECT_CAP_BYTES &&
+                offset >= DIRECT_CAP_BYTES - size) capped = true;
+            failure = retryError;
+            return;
           }
-          buffer.set(part, offset);
-          // Quem toca enquanto baixa (MSE) recebe cada range na
-          // ordem, já com total e mime completo. Erro do consumidor
-          // (troca de faixa, MSE sem suporte) não é falha do
-          // cliente: propaga na hora, sem tentar os outros clientes
-          // baixando o primeiro range de cada um à toa.
-          if (onChunk) {
-            try {
-              await onChunk({ bytes: part, offset, total, mime: mimeFull, itag });
-            } catch (error) {
-              error.fromConsumer = true;
-              throw error;
-            }
-          }
-          offset = end + 1;
-          // Respiro entre pedidos: baixar a faixa inteira em rajada
-          // é o que dispara o teto de 1 MiB por IP.
-          if (offset < total && paceMs > 0) await sleep(paceMs);
         }
+        if (!part || part.length !== end - start + 1) {
+          failure = new Error("range incompleto");
+          return;
+        }
+        buffer.set(part, start);
+        done.add(start);
+        while (done.has(offset)) {
+          done.delete(offset);
+          offset = Math.min(total, offset + size);
+        }
+      }
+    };
+    await Promise.all(Array.from(
+      { length: Math.min(DIRECT_PARALLEL_WORKERS,
+          Math.ceil((total - offset) / size) || 1) }, worker));
+    if (offset >= total) return true;
+    if (failure) throw failure;
+    return false;
+  };
+
+  // Toca enquanto baixa: sequencial, na ordem, respiro entre
+  // pedidos. 403 no meio repete uma vez com range menor e URL
+  // fresca do mesmo cliente, do mesmo offset; repetiu já com
+  // ~1 MiB baixado, é o teto e aborta para o resgate assumir.
+  const downloadSequential = async (clientName, firstStream) => {
+    let stream = firstStream;
+    let currentRange = rangeBytes;
+    let retries = 0;
+    while (offset < total) {
+      // Primeiro trecho pequeno (32 KiB): o som começa sem
+      // esperar os 128 KiB inteiros.
+      const size = offset === 0
+        ? Math.min(currentRange, 32 * 1024) : currentRange;
+      const end = Math.min(total, offset + size) - 1;
+      let part;
+      try {
+        part = await fetchRange(stream.url, offset, end, clientName);
+      } catch (error) {
+        if (!isRetryableHttp(error)) throw error;
+        if (retries >= 1) {
+          if (total > DIRECT_CAP_BYTES &&
+              offset >= DIRECT_CAP_BYTES - DIRECT_RANGE_BYTES) {
+            capped = true;
+          }
+          throw error;
+        }
+        retries += 1;
+        currentRange = Math.max(DIRECT_MIN_RANGE_BYTES,
+          Math.floor(currentRange / 2));
+        await sleep(600);
+        const fresh = await resolve(clientName, { fresh: true });
+        if (!sameFormat(fresh)) throw error;
+        stream = fresh;
+        continue;
+      }
+      if (!part || part.length !== end - offset + 1) {
+        throw new Error("range incompleto");
+      }
+      buffer.set(part, offset);
+      try {
+        await onChunk({ bytes: part, offset, total, mime: mimeFull, itag });
+      } catch (error) {
+        error.fromConsumer = true;
+        throw error;
+      }
+      offset = end + 1;
+      retries = 0;
+      if (offset < total && paceMs > 0 && offset > 32 * 1024) {
+        await sleep(paceMs);
+      }
+    }
+    return true;
+  };
+
+  for (const clientName of clients) {
+    if (total && offset >= total) break;
+    if (capped) break;
+    try {
+      const stream = adoptStream(await resolve(clientName));
+      const complete = onChunk
+        ? await downloadSequential(clientName, stream)
+        : await downloadParallel(clientName, stream);
+      if (complete && offset >= total) {
         return {
           buffer: buffer.buffer.slice(0, total),
           expectedBytes: total, mime, itag, source: `direto:${clientName}`,
         };
-      } catch (error) {
-        if (error?.fromConsumer) throw error;
-        errors.push(`${clientName}: ${error?.message || error} (em ${offset})`);
       }
+    } catch (error) {
+      if (error?.fromConsumer) throw error;
+      errors.push(`${clientName}: ${error?.message || error} (em ${offset})`);
+      // Teto de ~1 MiB: os registros mostram os outros clientes
+      // recusando no mesmo ponto. Não repetir — o resgate (HLS)
+      // assume já, com o parcial guardado.
+      if (capped) break;
     }
-    if (total && offset >= total) break;
-    // Sem nenhum byte na primeira passada, repetir os mesmos
-    // clientes não muda nada: deixa a rota reserva assumir.
-    if (!offset) break;
   }
   const failure = new Error(
     `Download direto indisponível (${errors.join("; ")}).`);
+  failure.capped = capped;
+  if (capped) noteDirectCap();
   if (buffer && offset > 0 && total > offset) {
     failure.partial = {
       buffer: buffer.slice(0, offset), offset, total, mime: mimeFull, itag,
@@ -312,12 +444,15 @@ export function parseHlsSegments(playlistText) {
 // Baixa a faixa inteira pela variante de áudio do HLS.
 // resolveHls() -> URL do manifesto mestre (ou null);
 // fetchUrl(url) -> Uint8Array (GET inteiro, UA fiel ao VISIONOS).
-// Segmentos em sequência, com respiro e 1 repetição por segmento;
-// concatenados (init + mídia) formam o MP4 tocável do Blob.
+// Segmentos em paralelo (6 trabalhadores, ordem preservada na
+// montagem), com 1 repetição por segmento; concatenados (init +
+// mídia) formam o MP4 tocável do Blob. Em sequência com respiro
+// eram dezenas de pedidos um a um — era a outra metade da
+// lentidão quando o direto batia no teto.
 export async function fetchHlsAudio({
   resolveHls, fetchUrl,
   sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
-  paceMs = 60,
+  paceMs = 0, onChunk = null,
 }) {
   const masterUrl = await resolveHls();
   if (!masterUrl) throw new Error("sem manifesto HLS");
@@ -330,25 +465,75 @@ export async function fetchHlsAudio({
   if (!segments.length || urls.length > 240) {
     throw new Error("playlist HLS inválida");
   }
-  const parts = [];
+  const parts = new Array(urls.length);
   let total = 0;
-  for (const url of urls) {
-    let part;
-    try {
-      part = await fetchUrl(url);
-    } catch (error) {
-      if (!/HTTP (403|429|5\d\d)/.test(String(error?.message || error))) {
-        throw error;
+  let next = 0;
+  let failure = null;
+  // Quem toca enquanto baixa recebe os segmentos na ordem assim
+  // que o prefixo contíguo fecha (init primeiro): o som começa
+  // nos primeiros segmentos, sem esperar a faixa inteira, e os
+  // downloads seguem em paralelo atrás.
+  const mimeFull = variant.itag === 234
+    ? 'audio/mp4; codecs="mp4a.40.2"' : "audio/mp4";
+  let deliverNext = 0;
+  let deliverOffset = 0;
+  let deliverChain = Promise.resolve();
+  const scheduleDeliver = () => {
+    if (!onChunk) return;
+    deliverChain = deliverChain.then(async () => {
+      while (!failure && deliverNext < urls.length && parts[deliverNext]) {
+        const bytes = parts[deliverNext];
+        const offset = deliverOffset;
+        deliverNext += 1;
+        deliverOffset += bytes.length;
+        try {
+          await onChunk({
+            bytes, offset, total: 0, mime: mimeFull,
+            itag: variant.itag || null,
+          });
+        } catch (error) {
+          error.fromConsumer = true;
+          failure = error;
+          return;
+        }
       }
-      await sleep(2000);
-      part = await fetchUrl(url);
+    });
+  };
+  const worker = async () => {
+    while (!failure) {
+      const index = next++;
+      if (index >= urls.length) return;
+      let part;
+      try {
+        part = await fetchUrl(urls[index]);
+      } catch (error) {
+        if (!isRetryableHttp(error)) { failure = error; return; }
+        try {
+          await sleep(800);
+          part = await fetchUrl(urls[index]);
+        } catch (retryError) {
+          failure = retryError;
+          return;
+        }
+      }
+      if (!part?.length) {
+        failure = new Error("segmento HLS vazio");
+        return;
+      }
+      total += part.length;
+      if (total > MAX_AUDIO_BYTES) {
+        failure = new Error("tamanho inválido");
+        return;
+      }
+      parts[index] = part;
+      scheduleDeliver();
+      if (paceMs > 0) await sleep(paceMs);
     }
-    if (!part?.length) throw new Error("segmento HLS vazio");
-    total += part.length;
-    if (total > MAX_AUDIO_BYTES) throw new Error("tamanho inválido");
-    parts.push(part);
-    if (paceMs > 0) await sleep(paceMs);
-  }
+  };
+  await Promise.all(Array.from(
+    { length: Math.min(6, urls.length) }, worker));
+  await deliverChain;
+  if (failure) throw failure;
   const merged = new Uint8Array(total);
   let cursor = 0;
   for (const part of parts) { merged.set(part, cursor); cursor += part.length; }
